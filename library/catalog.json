@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "games": [
+    {
+      "title": "2048",
+      "url": "https://github.com/BernardoGiordano/2048/releases/download/1.1.0/2048.nro",
+      "sha256": "cd7e7f343830920196590d99c82a9f1ab8a375eeaeb943fa6c671aa68250a20d",
+      "license": "MIT (game source)",
+      "source": "https://github.com/BernardoGiordano/2048/tree/d282ee4e5e77475b33606c7b994ad2629d78c795",
+      "compatibility": "Mobile gameplay unverified."
+    },
+    {
+      "title": "Snakey NX",
+      "url": "https://github.com/Teddy312/Snakey-NX/releases/download/Snakey_NX-0.4.0/Snakey_NX.nro",
+      "sha256": "ecacb34c33afbbfa3ab457d33a7ce157e6ac65168122a895fba4eb5aebfdc469",
+      "license": "MIT (game source). Music by Eric Matyas, soundimage.org.",
+      "source": "https://github.com/Teddy312/Snakey-NX/tree/ca3a8ca83845f140de4d1db31831f48a14927b2f",
+      "compatibility": "Mobile gameplay unverified."
+    },
+    {
+      "title": "Switch2Mobile CPU Smoke",
+      "url": "https://raw.githubusercontent.com/omarcosdecastro/Switch2Mobile/39cbf0c5ee7daba8e54f6149459219a68d15e2b6/examples/mobile-smoke/mobile-smoke.nro",
+      "sha256": "ed9358b5509ca4ec7d6c064be71cbb449d4d32ad2ad36a16a199e7f2e905dc78",
+      "license": "CC0-1.0",
+      "source": "https://github.com/omarcosdecastro/Switch2Mobile/tree/39cbf0c5ee7daba8e54f6149459219a68d15e2b6/examples/mobile-smoke",
+      "compatibility": "CPU diagnostic. Writes SWITCH2MOBILE_GUEST_OK to the emulator log and exits with a blank screen."
+    }
+  ]
+}
