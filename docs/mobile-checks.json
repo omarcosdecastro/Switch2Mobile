@@ -1,0 +1,119 @@
+{
+  "project": "Switch2Mobile",
+  "captured": "2026-12-01",
+  "scope": "Baseline CPU and guest-service checks before the repository rename. Each homebrew used OutputDebugString and ExitProcess. The pixels field is a guest-computed value. No physical display measurements were taken.",
+  "source_git_tree": "a11b2a4e514c0717a09763e1bf84e5cdf9d692b0",
+  "android": "Android 16 API 36 ARM64 emulator, 16384-byte host pages, SwiftShader Vulkan",
+  "ios_simulator": "iOS 27.0, iPhone 18 Pro Simulator, ARM64, null renderer",
+  "fixtures": "Four original GameDev NRO variants",
+  "cases": [
+    {
+      "sha256": "2a6ce72a7d7a901646ae11279a70978a7cad864e28f55d496b213ce43f19b15c",
+      "expected": {
+        "seed": 0,
+        "ticks": 1,
+        "state": 0,
+        "digest": 0,
+        "bss": 0,
+        "pixels": 33023
+      },
+      "android": {
+        "seed": 0,
+        "ticks": 1,
+        "state": 0,
+        "digest": 0,
+        "bss": 0,
+        "pixels": 33023
+      },
+      "ios_simulator": {
+        "seed": 0,
+        "ticks": 1,
+        "state": 0,
+        "digest": 0,
+        "bss": 0,
+        "pixels": 33023
+      }
+    },
+    {
+      "sha256": "467a9aad588ba29a9183f74a6c87bd0f95902a8459d3a996190b5a022fe25faf",
+      "expected": {
+        "seed": 3200120053,
+        "ticks": 3,
+        "state": 3787521585,
+        "digest": 3894213084,
+        "bss": 0,
+        "pixels": 33023
+      },
+      "android": {
+        "seed": 3200120053,
+        "ticks": 3,
+        "state": 3787521585,
+        "digest": 3894213084,
+        "bss": 0,
+        "pixels": 33023
+      },
+      "ios_simulator": {
+        "seed": 3200120053,
+        "ticks": 3,
+        "state": 3787521585,
+        "digest": 3894213084,
+        "bss": 0,
+        "pixels": 33023
+      }
+    },
+    {
+      "sha256": "5e36cd6e5724da5df1b5bb88febbbe856b511ebcc7fb0c3a1eab53b283fb91cd",
+      "expected": {
+        "seed": 774318689,
+        "ticks": 31,
+        "state": 2409418754,
+        "digest": 362964852,
+        "bss": 0,
+        "pixels": 33023
+      },
+      "android": {
+        "seed": 774318689,
+        "ticks": 31,
+        "state": 2409418754,
+        "digest": 362964852,
+        "bss": 0,
+        "pixels": 33023
+      },
+      "ios_simulator": {
+        "seed": 774318689,
+        "ticks": 31,
+        "state": 2409418754,
+        "digest": 362964852,
+        "bss": 0,
+        "pixels": 33023
+      }
+    },
+    {
+      "sha256": "8642b0237b16fa3c1e1bb23c914bad65f7c129c72fec46ae669cb4679c91a2e8",
+      "expected": {
+        "seed": 1880374050,
+        "ticks": 64,
+        "state": 322952496,
+        "digest": 1171541882,
+        "bss": 0,
+        "pixels": 33023
+      },
+      "android": {
+        "seed": 1880374050,
+        "ticks": 64,
+        "state": 322952496,
+        "digest": 1171541882,
+        "bss": 0,
+        "pixels": 33023
+      },
+      "ios_simulator": {
+        "seed": 1880374050,
+        "ticks": 64,
+        "state": 322952496,
+        "digest": 1171541882,
+        "bss": 0,
+        "pixels": 33023
+      }
+    }
+  ]
+}

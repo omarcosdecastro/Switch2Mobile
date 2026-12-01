@@ -83,13 +83,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.sha }}
           persist-credentials: false
 
       - name: Check Nix flake inputs
-        uses: DeterminateSystems/flake-checker-action@v14
+        uses: DeterminateSystems/flake-checker-action@786422608c7bded2bbc9741ad9f91356842bf520 # v14
 
   build:
     name: nix-${{ matrix.system }}${{ matrix.pgo && '-pgo' || '' }}
@@ -111,7 +111,7 @@ jobs:
         pgo: ${{ fromJSON(inputs.pgo == 'both' && '[false, true]' || inputs.pgo == 'only' && '[true]' || '[false]') }}
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.sha }}
           persist-credentials: false
@@ -152,7 +152,7 @@ jobs:
           head -v GIT-COMMIT GIT-REFSPEC GIT-TAG GIT-RELEASE GIT-NIGHTLY GIT-DISPLAY GIT-DISPLAY-STORE 2> /dev/null || true
 
       - name: Install Nix
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
         with:
           # Avoids GitHub API rate limits when the flake fetches nixpkgs.
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
@@ -196,7 +196,7 @@ jobs:
 
       - name: Cache compiler objects (restore and save)
         if: env.CACHE_SAVE == 'true'
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: /nix/var/cache/ccache
           key: ccache-${{ matrix.system }}-${{ matrix.pgo && 'pgo' || 'plain' }}-${{ inputs.sha }}
@@ -205,7 +205,7 @@ jobs:
 
       - name: Cache compiler objects (restore only)
         if: env.CACHE_SAVE != 'true'
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: /nix/var/cache/ccache
           key: ccache-${{ matrix.system }}-${{ matrix.pgo && 'pgo' || 'plain' }}-${{ inputs.sha }}
@@ -218,7 +218,7 @@ jobs:
 
       - name: Cachix
         if: vars.CACHIX_CACHE != ''
-        uses: cachix/cachix-action@v17
+        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
         with:
           name: ${{ vars.CACHIX_CACHE }}
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}

@@ -24,12 +24,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.yuzu.yuzu_emu.NativeLibrary
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.databinding.FragmentDriverFetcherBinding
 import org.yuzu.yuzu_emu.features.fetcher.DriverGroupAdapter
 import org.yuzu.yuzu_emu.model.DriverViewModel
 import org.yuzu.yuzu_emu.model.HomeViewModel
-import org.yuzu.yuzu_emu.utils.GpuDriverHelper
 import org.yuzu.yuzu_emu.utils.ViewUtils.updateMargins
 import java.io.IOException
 import java.net.URL
@@ -44,8 +44,7 @@ class DriverFetcherFragment : Fragment() {
 
     private val client = OkHttpClient()
 
-    private val gpuModel: String?
-        get() = GpuDriverHelper.hookLibPath?.let { GpuDriverHelper.getGpuModel(hookLibPath = it) }
+    private val gpuModel by lazy { NativeLibrary.getGpuModel() }
 
     private val adrenoModel: Int
         get() = parseAdrenoModel()
@@ -90,11 +89,7 @@ class DriverFetcherFragment : Fragment() {
     private val homeViewModel: HomeViewModel by activityViewModels()
 
     private fun parseAdrenoModel(): Int {
-        if (gpuModel == null) {
-            return 0
-        }
-
-        val modelList = gpuModel!!.split(" ")
+        val modelList = gpuModel.split(" ")
 
         // format: Adreno (TM) <ModelNumber>
         if (modelList.size < 3 || modelList[0] != "Adreno") {

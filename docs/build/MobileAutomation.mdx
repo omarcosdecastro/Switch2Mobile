@@ -1,0 +1,26 @@
+# Verify a mobile build
+
+Use a locally built APK and an original or authorized homebrew fixture. Record the source revision, build variant, artifact SHA-256, fixture SHA-256, host OS and device or Simulator version with the result. A second developer can repeat the check with those inputs.
+
+## Check Android native library alignment
+
+Run these commands from the repository root with Python 3.7 or newer. The check reads the APK in place and uses the Python standard library.
+
+```sh
+apk=src/android/app/build/outputs/apk/mainline/debug/app-mainline-debug.apk
+python3 -I tools/mobile/check_apk_alignment.py "$apk"
+python3 -I tools/mobile/test_apk_alignment.py
+```
+
+The first command checks every native library under `lib/<abi>/` in an ARM64 or x86-64 APK. It checks each ELF `PT_LOAD` segment for at least 16 KiB alignment and matching file and virtual-address offsets. A stored library must also start at a 16 KiB boundary inside the ZIP. A deflated library only needs the ELF check because Android extracts it during installation.
+
+Exit code 0 means every inspected library passed. Code 1 indicates a failed check or an unreadable input. Code 2 indicates incorrect command arguments. A failure names the first affected library when available. The reader supports ELF program headers within the first 1 MiB of each library.
+
+For a distribution build, check the APK signature, whole-archive alignment and GNU RELRO layout separately. Then test on a 16 KiB Android runtime. See the [Android build instructions](./Android) and [Android page-size guide](https://developer.android.com/guide/practices/page-sizes).
+
+## Replay one fixture on both platforms
+
+1. On Android, install the APK and grant the app access to the fixture's folder. Open the fixture from the library. To measure guest CPU output independently of graphics, use the null renderer described in the [Android build instructions](./Android).
+2. For iOS Simulator, use the [Simulator replay commands](./iOS#replay-in-simulator). They exercise the import and guest-start path with a file in the app's Documents directory.
+3. Compare the guest's expected result with the output from each run. For a fixture built to exit, check its normal exit separately. Record a missing result or timeout as a failed run and stop the session.
+4. Record rendering, audio and input on each physical device when those behaviors are in scope. Identify Simulator and emulator results separately from hardware results.

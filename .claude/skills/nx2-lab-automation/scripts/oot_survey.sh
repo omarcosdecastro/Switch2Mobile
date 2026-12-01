@@ -6,12 +6,12 @@
 # Usage: oot_survey.sh <tag> [steps]
 set -u
 TAG=${1:-survey}; STEPS=${2:-8}
-cd ${REPO:-/home/kraibse/clones/Eglantine}
+cd -- "${REPO:-${0:A:h}/../../../..}" || exit 1
 D=${D:-$HOME/.hermes/cache/scratch/ootlab}
 OUT=$D/survey_$TAG
 L=(python3 -I tools/nx2/lab_ctl.py -d $D)
 rm -rf $OUT; mkdir -p $OUT
-zsh .claude/skills/nx2-lab-automation/scripts/to_gameplay.sh --max-seconds 300 || exit 1
+D=$D zsh .claude/skills/nx2-lab-automation/scripts/to_gameplay.sh --max-seconds 300 || exit 1
 for i in $(seq 1 $STEPS); do
   printf '82 1400\n' > $D/keys.txt
   sleep 2.2

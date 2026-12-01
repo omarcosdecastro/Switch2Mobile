@@ -1,0 +1,48 @@
+<!-- repokeel:translation lang=pt-BR source=README.md source-sha256=d49534043ccb63a6dac0f3872f35965c474b6d70ccf35338b27922c9866f4107 -->
+![Switch2Mobile, com ilustração de um controle portátil](assets/mobile/switch2mobile.jpg)
+
+# Switch2Mobile
+
+Abra seu homebrew de Switch no Android ou acompanhe a execução pelo log no iOS Simulator. O Switch2Mobile reúne a biblioteca de jogos do Android e um app UIKit para iOS sobre o núcleo do Eglantine. [English](README.md)
+
+## Primeiro teste
+
+1. Compile o app para sua plataforma. O guia Android cobre Android Studio e Gradle. O guia iOS cobre Macs com Apple silicon. [Android](./docs/build/Android.mdx) · [iOS](./docs/build/iOS.mdx)
+2. Prepare o pequeno programa de teste do repositório. Ele aparece como **Switch2Mobile CPU Smoke** na biblioteca, escreve `SWITCH2MOBILE_GUEST_OK` no log e encerra. [Exemplo e resultado esperado](./examples/mobile-smoke/README.md)
+3. No Android, coloque o arquivo `.nro` em uma pasta, conceda acesso pelo seletor do sistema e toque no título. No iOS, toque em **Open Homebrew** e selecione o arquivo em Arquivos.
+
+| Plataforma | Estado |
+| --- | --- |
+| Android ARM64, versão 13 ou superior | O emulador Android 16 executou quatro casos da CPU com Vulkan SwiftShader e páginas de 16 KiB. |
+| iOS Simulator em Apple silicon | Os quatro casos produziram os mesmos resultados. O renderizador nulo permite testar a CPU e consultar os logs. |
+| iPhone e iPad, iOS 17 ou superior | O build ARM64 inclui MoltenVK. A instalação requer assinatura de desenvolvimento. A execução depende de permissão para memória executável. |
+
+Os [resultados dos quatro casos](./docs/mobile-checks.json) incluem o hash de cada arquivo e os valores calculados pelo programa. A renderização em aparelho físico, o desempenho e a compatibilidade com jogos comerciais ainda precisam de testes. O importador do iOS aceita homebrew sem criptografia de até 256 MiB.
+
+| Biblioteca no Android | Fim da sessão no iOS Simulator |
+| --- | --- |
+| ![Exemplo de homebrew na biblioteca do Switch2Mobile](assets/mobile/android-library.png) | ![Mensagem de sessão encerrada e botão para abrir outro arquivo](assets/mobile/ios-session.png) |
+
+## Controles e efeitos
+
+No Android, abra **Post-Processing Effects** para combinar efeitos e salvar um preset. Com um homebrew que desenha na tela, experimente **CRT**, **Scanlines** ou **CelShading**. O emulador Android compilou os 23 efeitos incluídos.
+
+No iOS, o primeiro controle SDL disponível assume o jogador um. O app preserva essa escolha enquanto o controle estiver conectado. Ao abrir outro app, o homebrew pausa. A execução continua quando você volta.
+
+## Como o homebrew chega à tela
+
+![Núcleo compartilhado com Vulkan no Android, MoltenVK no aparelho Apple e renderizador nulo no Simulator](assets/mobile/session.svg)
+
+Em sistemas com páginas de 16 KiB, o núcleo usa Dynarmic e tabelas de páginas do sistema emulado. O identificador Android foi preservado. Uma atualização assinada com a mesma chave pode reutilizar os dados do app.
+
+## Desenvolvimento
+
+O guia de automação explica como verificar um APK e executar um teste reproduzível. Para relatar um problema, inclua aparelho, sistema, revisão do build, renderizador e passos para reproduzir. [Guia de automação](./docs/build/MobileAutomation.mdx) · [Instruções do repositório](./AGENTS.md) · [Licença](./LICENSE.txt)
+
+O [índice para agentes](./llms.txt) aponta os módulos Android, iOS e o carregador de homebrew. O [verificador offline](./tools/mobile/check_apk_alignment.py) confere o alinhamento das bibliotecas nativas do APK. Consulte as [regras de contribuição](./CONTRIBUTING.md) e a [política de IA](./docs/policies/AI.mdx) antes de enviar alterações.
+
+Remova caminhos pessoais dos logs antes de compartilhá-los. Use o [formulário de problemas](https://github.com/omarcosdecastro/Switch2Mobile/issues/new/choose) para falhas de compatibilidade e o [canal privado](./SECURITY.md) para falhas de segurança.
+
+## Créditos
+
+Djihad Mahboubi iniciou o Eglantine, derivado de Eden, Yuzu e Sudachi. O Switch2Mobile é um fork independente, sem vínculo com a Nintendo. [Projeto original](https://github.com/Eglantine-Community/Eglantine) · [Licenças de terceiros](./LICENSES/)

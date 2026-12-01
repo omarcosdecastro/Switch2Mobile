@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   dispatch:
+    if: github.repository == 'Eglantine-Community/Eglantine'
     name: Start daily build
     runs-on: ubuntu-26.04
     steps:

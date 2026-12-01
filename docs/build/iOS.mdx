@@ -1,0 +1,52 @@
+# iOS developer preview
+
+Switch2Mobile uses a UIKit frontend and the existing C++ emulation core. The file picker opens unencrypted `.nro` homebrew. It stages one file in the app sandbox for each session. The maximum supported file size is 256 MiB.
+
+The iPhone and iPad target uses [MoltenVK](https://github.com/KhronosGroup/MoltenVK/releases/tag/v1.4.2) for Vulkan on Metal. The Simulator target uses the core's null renderer. Simulator checks can cover importing files, running guest code and stopping a session when executable memory is available.
+
+The app assigns an available SDL gamepad to player one. On disconnect it checks for another controller. Stop the active session before opening a second file from Files.
+
+The CPU uses Dynarmic and guest page tables on hosts with 16 KB pages.
+
+## Build
+
+Use an Apple Silicon Mac with Xcode, CMake 3.31 or newer, Ninja, Autoconf and `glslangValidator`.
+
+```sh
+sdk=iphonesimulator
+build_root="$(mktemp -d "${TMPDIR:-/tmp}/eglantine-ios.XXXXXX")"
+cmake -S . -B "$build_root/$sdk" -G Ninja \
+  -DCPM_SOURCE_CACHE="$build_root/dependencies" \
+  -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT="$sdk" \
+  -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+  -DCMAKE_BUILD_TYPE=Release -DYUZU_USE_CPM=ON -DCPMUTIL_FORCE_BUNDLED=ON \
+  -DENABLE_QT=OFF -DYUZU_CMD=OFF -DYUZU_ROOM=OFF -DENABLE_MCP_SERVER=OFF \
+  -DENABLE_WEB_SERVICE=OFF -DENABLE_LIBUSB=OFF -DENABLE_CUBEB=OFF \
+  -DBUILD_TESTING=OFF -DYUZU_TESTS=OFF -DDYNARMIC_TESTS=OFF \
+  -DYUZU_USE_EXTERNAL_FFMPEG=ON -DYUZU_USE_BUNDLED_OPENSSL=OFF \
+  -DYUZU_DISABLE_LLVM=ON -DENABLE_LTO=OFF
+cmake --build "$build_root/$sdk" --target eglantine-ios --parallel 5
+```
+
+Keep the build and dependency paths free of spaces for OpenSSL's build scripts. For an unsigned device build, repeat with `sdk=iphoneos` and the same build root. The app bundle is `$build_root/$sdk/bin/EglantineMobile.app`. Use your own Xcode development signing to install an iPhone or iPad build.
+
+## Run
+
+1. Open **Switch2Mobile** and select **Open Homebrew**.
+2. Choose an original or authorized `.nro` file in Files.
+3. Select **Stop** to end the session. The app pauses emulation when it leaves the foreground.
+
+The app checks whether the host allows Dynarmic's executable-memory allocation before it starts the guest. A denied allocation produces an error in the app. Device development signing, rendering across iPhone models, game compatibility and App Store distribution require separate verification. [Apple JIT documentation](https://developer.apple.com/documentation/apple-silicon/porting-just-in-time-compilers-to-apple-silicon) · [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/).
+
+### Replay in Simulator
+
+With a Simulator booted, copy your homebrew fixture into the app's Documents folder. The Simulator-only launch argument opens the file through the same import and emulation path as the file picker.
+
+```sh
+bundle=io.github.omarcosdecastro.eglantine
+xcrun simctl install booted "$build_root/iphonesimulator/bin/EglantineMobile.app"
+container="$(xcrun simctl get_app_container booted "$bundle" data)"
+mkdir -p "$container/Documents"
+cp /path/to/fixture.nro "$container/Documents/fixture.nro"
+xcrun simctl launch booted "$bundle" --homebrew fixture.nro
+```

@@ -70,7 +70,7 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.sha }}
           persist-credentials: false
@@ -116,7 +116,7 @@ jobs:
 
       - name: Install Qt on Linux x86_64
         if: runner.arch != 'ARM64'
-        uses: jurplel/install-qt-action@v4
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4
         with:
           version: "6.8.3"
           host: linux
@@ -127,7 +127,7 @@ jobs:
 
       - name: Install Qt on Linux ARM64
         if: runner.arch == 'ARM64'
-        uses: jurplel/install-qt-action@v4
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4
         with:
           version: "6.8.3"
           host: linux_arm64
@@ -276,7 +276,7 @@ jobs:
 
       # Both Linux files go in one artifact: the tar.gz and the AppImage.
       - name: Upload Linux binary
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: eglantine-${{ env.PLATFORM }}-${{ inputs.sha }}
           path: |
@@ -286,7 +286,7 @@ jobs:
           compression-level: 0
           retention-days: 7
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: ccache-debug-${{ env.PLATFORM }}

@@ -1238,9 +1238,16 @@ if (MSVC)
 endif()
 
 if (BOOST_NO_HEADERS)
-    target_link_libraries(core PUBLIC Boost::container Boost::heap Boost::asio Boost::process Boost::crc)
+    target_link_libraries(core PUBLIC Boost::container Boost::heap Boost::asio Boost::crc)
+    if (NOT IOS)
+        target_link_libraries(core PUBLIC Boost::process)
+    endif()
 else()
     target_link_libraries(core PUBLIC Boost::headers)
+endif()
+
+if (IOS)
+    target_compile_definitions(core PRIVATE EGLANTINE_NO_GDBSTUB)
 endif()
 
 target_link_libraries(core PRIVATE

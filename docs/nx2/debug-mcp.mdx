@@ -54,6 +54,15 @@ The adapter exposes tools including `status`, `screenshot`, `log_tail`, `log_fil
 `write_memory` changes guest memory and is disabled unless explicitly enabled at startup. Use it only for controlled experiments, and restore the previous bytes when finished.
 :::
 
+## Ocarina of Time lab scripts
+
+The scripts in `.claude/skills/nx2-lab-automation/scripts/` find the checkout from their location.
+Set `REPO` to use another checkout. Set `GAME` to the absolute path of your Ocarina of Time NUP
+when using the gameplay, burst, watch, or survey script. The gameplay, burst, and watch scripts
+also accept `--game FILE` as a launch argument. Set `D` to your lab directory with the prepared
+`qt-copy.ini`. The gameplay script stores shader dumps in `$D/oot-shader-dump` by default.
+Use `--dump-dir DIRECTORY` to choose another directory.
+
 ## Frame dump contents
 
 A frame dump records color targets from each pass, storage images written by compute dispatches, and the presented image as `.raw.zst` files with PNG previews. `manifest.jsonl` records draw/dispatch indices, shader hashes and native program keys, formats, dimensions, GPU addresses, and per-channel statistics. Float previews are sRGB-encoded; NaN and Inf pixels appear magenta. Readbacks are encoded on a worker thread; staging is drained every 256 MiB, and captures stop at 2 GiB with `"truncated": true` in the summary.

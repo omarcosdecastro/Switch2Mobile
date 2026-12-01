@@ -12,6 +12,7 @@ set(FFmpeg_HWACCEL_FLAGS)
 set(FFmpeg_HWACCEL_INCLUDE_DIRS)
 set(FFmpeg_HWACCEL_LDFLAGS)
 
+set(FFmpeg_LINKER ${CMAKE_LINKER})
 if (NOT YUZU_USE_BUNDLED_FFMPEG)
     set(FFmpeg_CROSS_COMPILE_FLAGS "")
     if (ANDROID)
@@ -30,6 +31,29 @@ if (NOT YUZU_USE_BUNDLED_FFMPEG)
             --target-os=android
             --extra-ldflags="--ld-path=${TOOLCHAIN}/bin/ld.lld"
             --extra-ldflags="-nostdlib"
+        )
+        set(FFmpeg_IS_CROSS_COMPILING TRUE)
+    elseif (IOS)
+        set(FFmpeg_SDK "${CMAKE_OSX_SYSROOT}")
+        if (NOT IS_ABSOLUTE "${FFmpeg_SDK}")
+            execute_process(COMMAND xcrun --sdk "${FFmpeg_SDK}" --show-sdk-path
+                OUTPUT_VARIABLE FFmpeg_SDK OUTPUT_STRIP_TRAILING_WHITESPACE
+                COMMAND_ERROR_IS_FATAL ANY)
+        endif()
+        set(FFmpeg_TARGET "arm64-apple-ios${CMAKE_OSX_DEPLOYMENT_TARGET}")
+        if (FFmpeg_SDK MATCHES "iPhoneSimulator")
+            string(APPEND FFmpeg_TARGET "-simulator")
+        endif()
+        set(FFmpeg_LINKER ${CMAKE_C_COMPILER})
+        list(APPEND FFmpeg_CROSS_COMPILE_FLAGS
+            --enable-cross-compile
+            --arch=aarch64
+            --target-os=darwin
+            "--sysroot=${FFmpeg_SDK}"
+            "--extra-cflags=-target ${FFmpeg_TARGET}"
+            "--extra-cxxflags=-target ${FFmpeg_TARGET}"
+            "--extra-ldflags=-target ${FFmpeg_TARGET}"
+            --disable-autodetect
         )
         set(FFmpeg_IS_CROSS_COMPILING TRUE)
     # User attempts to do a FFmpeg cross compilation because...
@@ -286,7 +310,7 @@ else()
                 --enable-pic
                 --cc=${FFmpeg_CC}
                 --cxx=${FFmpeg_CXX}
-                --ld=${CMAKE_LINKER}
+                --ld=${FFmpeg_LINKER}
                 --extra-cflags=${CMAKE_C_FLAGS}
                 --extra-cxxflags=${CMAKE_CXX_FLAGS}
                 --extra-ldflags=${CMAKE_C_LINK_FLAGS}
@@ -302,16 +326,14 @@ else()
 
     # Workaround for Ubuntu 18.04's older version of make not being able to call make as a child
     # with context of the jobserver. Also helps ninja users.
-    execute_process(
-        COMMAND
-            nproc
-        OUTPUT_VARIABLE
-            SYSTEM_THREADS)
+    include(ProcessorCount)
+    ProcessorCount(SYSTEM_THREADS)
+    find_program(FFmpeg_MAKE NAMES gmake make REQUIRED)
 
     set(FFmpeg_BUILD_LIBRARIES ${FFmpeg_LIBRARIES})
 
     # BSD make or Solaris make don't support ffmpeg make-j8
-    if (LINUX OR ANDROID OR APPLE OR WIN32 OR FREEBSD)
+    if (SYSTEM_THREADS AND (LINUX OR ANDROID OR APPLE OR WIN32 OR FREEBSD))
         set(FFmpeg_MAKE_ARGS -j${SYSTEM_THREADS})
     else()
         set(FFmpeg_MAKE_ARGS "")
@@ -321,7 +343,7 @@ else()
         OUTPUT
             ${FFmpeg_BUILD_LIBRARIES}
         COMMAND
-            gmake ${FFmpeg_MAKE_ARGS}
+            ${FFmpeg_MAKE} ${FFmpeg_MAKE_ARGS}
         WORKING_DIRECTORY
             ${FFmpeg_BUILD_DIR}
     )

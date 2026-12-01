@@ -28,11 +28,6 @@
 
 #if defined(__linux__)
 #include <sys/random.h>
-#elif defined(__APPLE__)
-#include <sys/types.h>
-#include <sys/random.h>
-#include <mach/vm_map.h>
-#include <mach/mach.h>
 #elif defined(__FreeBSD__)
 #include <sys/shm.h>
 #elif defined(__OPENORBIS__)
@@ -538,8 +533,10 @@ public:
 #endif
 
     bool Init() {
-        long page_size = sysconf(_SC_PAGESIZE);
-        ASSERT_MSG(page_size == 0x1000, "page size {:#x} is incompatible with 4K paging", page_size);
+        if (sysconf(_SC_PAGESIZE) != static_cast<long>(PageAlignment)) {
+            LOG_INFO(HW_Memory, "Host page size does not support fastmem; using guest page tables");
+            return false;
+        }
         // Backing memory initialization
 #if defined(__sun__) || defined(__HAIKU__) || defined(__NetBSD__) || defined(__DragonFly__)
         fd = shm_open_anon(O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
@@ -746,7 +743,6 @@ HostMemory::HostMemory(size_t backing_size_, size_t virtual_size_)
             virtual_base_offset = virtual_base - impl->virtual_base;
         }
     } else {
-        LOG_WARNING(HW_Memory, "Platform can support fastmem, but can't create it");
         fallback_buffer = true;
         backing_base = static_cast<u8*>(impl->Allocate(backing_size));
         virtual_base = nullptr;

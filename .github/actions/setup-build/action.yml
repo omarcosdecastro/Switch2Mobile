@@ -107,7 +107,7 @@ runs:
 
     - name: Cache CPM downloads (restore and save)
       if: env.CACHE_SAVE == 'true'
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: .cache/cpm
         key: cpm-v1-${{ runner.os }}-${{ hashFiles('**/cpmfile.json') }}
@@ -116,7 +116,7 @@ runs:
 
     - name: Cache CPM downloads (restore only)
       if: env.CACHE_SAVE != 'true'
-      uses: actions/cache/restore@v6
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: .cache/cpm
         key: cpm-v1-${{ runner.os }}-${{ hashFiles('**/cpmfile.json') }}
@@ -131,7 +131,7 @@ runs:
     # The sha makes every saving run write a fresh entry; restore-keys seeds it from the newest.
     - name: Cache compiler objects (restore and save)
       if: env.CACHE_SAVE == 'true'
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: |
           .ccache
@@ -142,7 +142,7 @@ runs:
 
     - name: Cache compiler objects (restore only)
       if: env.CACHE_SAVE != 'true'
-      uses: actions/cache/restore@v6
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: |
           .ccache

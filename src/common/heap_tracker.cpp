@@ -159,7 +159,7 @@ void HeapTracker::Protect(size_t virtual_offset, size_t size, MemoryPermission p
 }
 
 bool HeapTracker::DeferredMapSeparateHeap(u8* fault_address) {
-    if (m_buffer.IsInVirtualRange(fault_address)) {
+    if (m_buffer.VirtualBasePointer() && m_buffer.IsInVirtualRange(fault_address)) {
         return this->DeferredMapSeparateHeap(fault_address - m_buffer.VirtualBasePointer());
     }
 

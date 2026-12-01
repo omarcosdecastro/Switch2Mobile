@@ -60,6 +60,10 @@ For metadata, `--edit-nup <file.nup>` can be combined with `--nup-name`, `--nup-
 </TabItem>
 </Tabs>
 
+## Test with NRO homebrew
+
+The source tree includes an original, unencrypted guest program in `examples/mobile-smoke/mobile-smoke.nro`. On Android, add its folder to the library and open the sample. On iOS, select it with **Open Homebrew**. The guest writes `SWITCH2MOBILE_GUEST_OK` once and exits without drawing a frame. Check the [emulator log](./HowToAccessLogs.mdx) for the marker followed by the process exit.
+
 ## Title IDs
 
 A title ID identifies a title or content package and is used to associate updates and DLC with the game they belong to. DLC directories use a title ID in their path, as shown above. Keep the original package relationship and title ID intact; content for a different title may not appear for the game. See [Installing Updates and DLC](./InstallingUpdatesDLC.mdx).

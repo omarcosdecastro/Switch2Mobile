@@ -12,6 +12,9 @@
 #include <iostream>
 #include <sstream>
 #include <fmt/format.h>
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
 #include "common/container/unordered_map.h"
 
 #include "common/assert.h"
@@ -135,6 +138,12 @@ public:
         LEGACY_PATH(Suyu, SUYU)
         LEGACY_PATH(LegacyEden, EDEN_LEGACY)
 #undef LEGACY_PATH
+#elif defined(__APPLE__) && TARGET_OS_IOS
+        if (eden_path.empty()) {
+            eden_path = GetDataDirectory("XDG_DATA_HOME") / EDEN_DIR;
+        }
+        eden_path_cache = eden_path / CACHE_DIR;
+        eden_path_config = eden_path / CONFIG_DIR;
 #elif __ANDROID__
         ASSERT(!eden_path.empty());
         eden_path_cache = eden_path / CACHE_DIR;

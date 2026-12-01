@@ -61,6 +61,8 @@ struct FxEffectDesc {
 
 std::filesystem::path GetFxRootDirectory();
 
+std::string_view GetLegacyFxReplacement(const std::filesystem::path& path);
+
 std::vector<std::filesystem::path> GetFxIncludePaths(const std::filesystem::path& effect_path);
 
 std::filesystem::path ResolveFxTexturePath(const std::filesystem::path& effect_path,

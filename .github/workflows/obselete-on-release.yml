@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   mark-obsolete:
+    if: github.repository == 'Eglantine-Community/Eglantine'
     runs-on: ubuntu-latest
     steps:
       - name: Ensure label exists

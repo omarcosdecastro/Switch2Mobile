@@ -10,6 +10,7 @@
 #define VMA_IMPLEMENTATION
 #include "video_core/vulkan_common/vma.h"
 
+#include <algorithm>
 #include <codecvt>
 #include <cstdio>
 #include <cstring>
@@ -97,11 +98,9 @@ extern "C" {
 #include "jni/native.h"
 #include "video_core/frame_gen/lossless_dll.h"
 #include "video_core/renderer_base.h"
-#include "video_core/renderer_vulkan/renderer_vulkan.h"
 #include "video_core/capture.h"
 #include "video_core/textures/decoders.h"
 #include "video_core/vulkan_common/vulkan_instance.h"
-#include "video_core/vulkan_common/vulkan_surface.h"
 #include "video_core/shader_notify.h"
 #include "network/announce_multiplayer_session.h"
 
@@ -858,72 +857,6 @@ jboolean JNICALL Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_supportsCustomDri
 #endif
 }
 
-jobjectArray Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_getSystemDriverInfo(
-    JNIEnv* env, jobject j_obj, jobject j_surf, jstring j_hook_lib_dir) {
-#ifdef ARCHITECTURE_arm64
-    const char* file_redirect_dir_{};
-    int featureFlags{};
-    std::string hook_lib_dir = Common::Android::GetJString(env, j_hook_lib_dir);
-    auto handle = adrenotools_open_libvulkan(RTLD_NOW, featureFlags, nullptr, hook_lib_dir.c_str(),
-                                             nullptr, nullptr, file_redirect_dir_, nullptr);
-    auto driver_library = std::make_shared<Common::DynamicLibrary>(handle);
-    InputCommon::InputSubsystem input_subsystem;
-    auto window =
-        std::make_unique<EmuWindow_Android>(ANativeWindow_fromSurface(env, j_surf), driver_library);
-
-    Vulkan::vk::InstanceDispatch dld;
-    Vulkan::vk::Instance vk_instance = Vulkan::CreateInstance(
-        *driver_library, dld, VK_API_VERSION_1_1, Core::Frontend::WindowSystemType::Android);
-
-    auto surface = Vulkan::CreateSurface(vk_instance, window->GetWindowInfo());
-
-    auto device = Vulkan::CreateDevice(vk_instance, dld, *surface);
-
-    auto driver_version = device.GetDriverVersion();
-    auto version_string =
-        fmt::format("{}.{}.{}", VK_API_VERSION_MAJOR(driver_version),
-                    VK_API_VERSION_MINOR(driver_version), VK_API_VERSION_PATCH(driver_version));
-    auto driver_name = device.GetDriverName();
-#else
-    auto driver_version = "1.0.0";
-    auto version_string = "1.1.0"; //Assume lowest Vulkan level
-    auto driver_name = "generic";
-#endif
-    jobjectArray j_driver_info = env->NewObjectArray(2, Common::Android::GetStringClass(), Common::Android::ToJString(env, version_string));
-    env->SetObjectArrayElement(j_driver_info, 1, Common::Android::ToJString(env, driver_name));
-    return j_driver_info;
-}
-
-jstring Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_getGpuModel(JNIEnv *env, jobject j_obj, jobject j_surf, jstring j_hook_lib_dir) {
-#ifdef ARCHITECTURE_arm64
-    const char* file_redirect_dir_{};
-    int featureFlags{};
-    std::string hook_lib_dir = Common::Android::GetJString(env, j_hook_lib_dir);
-    auto handle = adrenotools_open_libvulkan(RTLD_NOW, featureFlags, nullptr, hook_lib_dir.c_str(),
-                                             nullptr, nullptr, file_redirect_dir_, nullptr);
-    auto driver_library = std::make_shared<Common::DynamicLibrary>(handle);
-    InputCommon::InputSubsystem input_subsystem;
-    auto window =
-            std::make_unique<EmuWindow_Android>(ANativeWindow_fromSurface(env, j_surf), driver_library);
-
-    Vulkan::vk::InstanceDispatch dld;
-    Vulkan::vk::Instance vk_instance = Vulkan::CreateInstance(
-            *driver_library, dld, VK_API_VERSION_1_1, Core::Frontend::WindowSystemType::Android);
-
-    auto surface = Vulkan::CreateSurface(vk_instance, window->GetWindowInfo());
-
-    auto device = Vulkan::CreateDevice(vk_instance, dld, *surface);
-
-    const std::string model_name{device.GetModelName()};
-
-    window.release();
-
-    return Common::Android::ToJString(env, model_name);
-#else
-    return Common::Android::ToJString(env, "no-info");
-#endif
-}
-
 jboolean Java_org_yuzu_yuzu_1emu_NativeLibrary_reloadKeys(JNIEnv* env, jclass clazz) {
     Core::Crypto::KeyManager::Instance().ReloadKeys();
     return static_cast<jboolean>(Core::Crypto::KeyManager::Instance().AreKeysLoaded());
@@ -1153,22 +1086,35 @@ namespace {
 constexpr u32 VENDOR_QUALCOMM = 0x5143;
 constexpr u32 VENDOR_ARM = 0x13B5;
 
-VkPhysicalDeviceProperties GetVulkanDeviceProperties() {
+VkPhysicalDeviceProperties GetVulkanDeviceProperties(VkPhysicalDeviceDriverProperties* driver = nullptr) {
     Common::DynamicLibrary library;
     if (!library.Open("libvulkan.so")) {
         return {};
     }
 
     Vulkan::vk::InstanceDispatch dld;
-    // TODO: warn the user that Vulkan is unavailable rather than hard crash
     const auto instance = Vulkan::CreateInstance(library, dld, VK_API_VERSION_1_1);
     const auto physical_devices = instance.EnumeratePhysicalDevices();
-    if (physical_devices.empty()) {
+    const auto index = Settings::values.vulkan_device.GetValue();
+    if (index >= physical_devices.size()) {
         return {};
     }
 
-    const Vulkan::vk::PhysicalDevice physical_device(physical_devices[0], dld);
-    return physical_device.GetProperties();
+    const Vulkan::vk::PhysicalDevice physical_device(physical_devices[index], dld);
+    const auto properties = physical_device.GetProperties();
+    if (driver && (properties.apiVersion >= VK_API_VERSION_1_2 ||
+                   std::ranges::any_of(physical_device.EnumerateDeviceExtensionProperties(),
+                                       [](const VkExtensionProperties& extension) {
+                                           return std::string_view{extension.extensionName} ==
+                                                  VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME;
+                                       }))) {
+        driver->sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES;
+        VkPhysicalDeviceProperties2 extended{};
+        extended.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+        extended.pNext = driver;
+        physical_device.GetProperties2(extended);
+    }
+    return properties;
 }
 
 bool GetFrameGenerationSupport() {
@@ -1203,6 +1149,30 @@ bool GetFrameGenerationSupport() {
     return memory_model.vulkanMemoryModel == VK_TRUE && float16_int8.shaderFloat16 == VK_TRUE;
 }
 } // namespace
+
+jobjectArray Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_getSystemDriverInfo(JNIEnv* env,
+                                                                           jobject j_obj) {
+    try {
+        VkPhysicalDeviceDriverProperties driver{};
+        const auto properties = GetVulkanDeviceProperties(&driver);
+        if (properties.deviceName[0] == '\0') {
+            return nullptr;
+        }
+        const auto version = properties.driverVersion;
+        const auto text = fmt::format("{}.{}.{}", VK_API_VERSION_MAJOR(version),
+                                      VK_API_VERSION_MINOR(version), VK_API_VERSION_PATCH(version));
+        const auto name = Vulkan::vk::GetDriverName(driver);
+        const auto version_string = Common::Android::ToJString(env, text);
+        const auto info = env->NewObjectArray(2, Common::Android::GetStringClass(), version_string);
+        if (info) {
+            env->SetObjectArrayElement(info, 1, Common::Android::ToJString(env, name));
+        }
+        return info;
+    } catch (const std::exception& error) {
+        LOG_WARNING(Frontend, "Could not read system Vulkan driver information: {}", error.what());
+        return nullptr;
+    }
+}
 
 jstring Java_org_yuzu_yuzu_1emu_NativeLibrary_getVulkanDriverVersion(JNIEnv* env, jobject jobj) {
     try {
@@ -1286,12 +1256,15 @@ jboolean Java_org_yuzu_yuzu_1emu_NativeLibrary_supportsFrameGeneration(JNIEnv* e
 }
 
 jstring Java_org_yuzu_yuzu_1emu_NativeLibrary_getGpuModel(JNIEnv* env, jobject jobj) {
-    const auto props = GetVulkanDeviceProperties();
-    if (props.deviceID == 0) {
-        return Common::Android::ToJString(env, "Unknown");
+    try {
+        const auto props = GetVulkanDeviceProperties();
+        if (props.deviceName[0] != '\0') {
+            return Common::Android::ToJString(env, props.deviceName);
+        }
+    } catch (const std::exception& error) {
+        LOG_WARNING(Frontend, "Could not read system GPU model: {}", error.what());
     }
-
-    return Common::Android::ToJString(env, props.deviceName);
+    return Common::Android::ToJString(env, "Unknown");
 }
 
 void Java_org_yuzu_yuzu_1emu_NativeLibrary_applySettings(JNIEnv* env, jobject jobj) {

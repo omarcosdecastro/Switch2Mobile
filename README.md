@@ -1,87 +1,59 @@
-<!--
-# SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-# SPDX-License-Identifier: GPL-3.0-or-later
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+![Switch2Mobile, with an illustrated handheld controller and an original mountain landscape](assets/mobile/switch2mobile.jpg)
 
-# SPDX-FileCopyrightText: 2018 yuzu Emulator Project
-# SPDX-License-Identifier: GPL-2.0-or-later
--->
-<!-- lang: en-GB -->
+# Switch2Mobile
 
-<h1 align="center">
-  <br>
-  <a href="https://git.eden-emu.dev/eden-emu/eden"><img src="https://github.com/user-attachments/assets/35031845-4bfa-4916-8bf5-bc3bce67d5e2" alt="Eglantine" width="200"></a>
-  <br>
-  <b>Eglantine</b>
-  <br>
-</h1>
+Open your own Switch homebrew on Android, or follow it from launch to exit in an iOS Simulator. Switch2Mobile brings the Eglantine emulator core to phones. The Android app has a game library and a Vulkan renderer. The iOS developer preview opens one homebrew file at a time from Files.
 
-<h4 align="center"><b>Eglantine</b> is a free and opensource (FOSS) Switch 2 emulator, derived from Eden, Yuzu and Sudachi - started by developer Djihad Mahboubi.
-It's written in C++ with portability in mind, with builds for Windows, Linux and macOS
-</h4>
+**[🎮 Try the sample](./examples/mobile-smoke/README.md)** · [Android](./docs/build/Android.mdx) · [iOS](./docs/build/iOS.mdx) · [Agent guide](./docs/build/MobileAutomation.mdx) · [Português](README.pt-BR.md)
 
-<p align="center">
-    </a>
-    <a href="https://discord.gg/XkS5NVPTUY">
-        <img src="https://img.shields.io/discord/1367654015269339267?color=5865F2&label=Eglantine&logo=discord&logoColor=white"
-            alt="Discord">
-    </a>
-  
-</p>
+## Pick your platform
 
-<p align="center">
-  <a href="#compatibility">Compatibility</a> |
-  <a href="#development">Development</a> |
-  <a href="#building">Building</a> |
-  <a href="#download">Download</a> |
-  <a href="#support">Support</a> |
-  <a href="#license">License</a>
-</p>
+| Target | What you can do | What has run |
+| --- | --- | --- |
+| **Android 13+ · ARM64** | Choose a game folder, launch a homebrew title from your library and use Vulkan. | Four CPU test cases passed on an Android 16 emulator with 16 KiB pages and SwiftShader. |
+| **iOS Simulator · Apple silicon** | Open an unencrypted `.nro`, run guest code and read its output in the log. | The same four cases matched the reference results. The Simulator uses the null renderer. |
+| **iPhone and iPad · iOS 17+** | Build the UIKit app with MoltenVK for Metal. Installation requires development signing. Dynarmic needs executable memory in the app process. | The ARM64 device build linked. Physical-device rendering and performance still need testing. |
 
-## Compatibility
+The [recorded guest output](./docs/mobile-checks.json) includes each test file’s hash and expected values. Commercial game compatibility, frame rates, audio quality and battery life are open questions.
 
-The emulator is capable of running Mario Kart World at full speed on most specs, Splatoon Raiders and OOT also run fine.
+## Quick start
 
-A list of supported games will be available in future. Please be patient.
+Open [mobile-smoke.nro](./examples/mobile-smoke/mobile-smoke.nro). The library lists it as **Switch2Mobile CPU Smoke**. It writes `SWITCH2MOBILE_GUEST_OK` to the emulator log and exits. A quick return to the library is expected. A homebrew program that draws a scene is a better choice for checking graphics.
 
-## Development
+1. **Build the app.** Follow the [Android Studio or Gradle instructions](./docs/build/Android.mdx) or the [Apple silicon build instructions](./docs/build/iOS.mdx). This mobile preview is distributed here as source.
+2. **Open a file.** On Android, put your `.nro` in a folder, grant access through the system picker and tap the title. On iOS, tap **Open Homebrew** and choose the file in Files. The iOS importer accepts files up to 256 MiB.
+3. **Check the result.** Match the guest message to the sample guide. For a longer iOS session, use **Stop** to return to the picker.
 
-For development discussions, please join us on [Discord](https://discord.gg/XkS5NVPTUY)
+| Android · sample in the library | iOS Simulator · sample finished |
+| --- | --- |
+| ![Switch2Mobile library with the CPU smoke sample](assets/mobile/android-library.png) | ![Session ended above the Open Homebrew button](assets/mobile/ios-session.png) |
 
-If you would like to contribute, we are open to new developers and pull requests. Please ensure that your work is of a high standard and properly documented. You can also contact any of the developers on Discord or Stoat to learn more about the current state of the emulator.
+## Controls and effects
 
-## Documentation
+On Android, open **Post-Processing Effects** to build a chain or save a preset. Try **CRT**, **Scanlines** or **CelShading** with homebrew that draws to the screen. All 23 bundled effects compiled in the Android emulator test.
 
-We have a user manual! See our [User Handbook](./docs/user/README.md).
+On iOS, the first available SDL gamepad controls player one. The app keeps that controller when a second one connects, and looks for another when it disconnects. Switching away from the app pauses the guest. Returning to the app resumes it.
 
-## Building
+## Inside a homebrew session
 
-See the [General Build Guide](docs/Build.md)
+![Android and iOS share the Eglantine core. Android uses Vulkan, iPhone and iPad use MoltenVK, and Simulator uses a null renderer.](assets/mobile/session.svg)
 
-For information on provided development tooling, see the [Tools directory](./tools)
+On a host with 16 KiB pages, the CPU uses Dynarmic and guest page tables. Android keeps the same package ID across the fork rename, so an update signed with the same key can reuse the app's data.
 
-## Download
+## For developers and coding agents
 
-You can download the latest releases from [here](https://github.com/Djihads80/Eglantine/releases).
+Start with the [agent index](./llms.txt) for build commands, source entry points and verification.
 
-## Support
+| Task | Start here |
+| --- | --- |
+| Build, install and verify a mobile target | [Mobile automation guide](./docs/build/MobileAutomation.mdx) |
+| Check the native libraries in an Android APK | [Offline alignment checker](./tools/mobile/check_apk_alignment.py) |
+| Trace an import or session lifecycle | [UIKit frontend](./src/ios/) · [Android frontend](./src/android/app/src/main/) |
+| Prepare a contribution | [Repository instructions](./AGENTS.md) · [AI policy](./docs/policies/AI.mdx) · [Contributing](./CONTRIBUTING.md) · [Private security reports](./SECURITY.md) |
 
-We currently take donations on [Open Collective](https://opencollective.com/eglantine-community).
-If you don't have money you can still support us by joining the [Discord Server](https://discord.gg/XkS5NVPTUY)
+For a compatibility report, include the device and OS, build revision, renderer, homebrew version, steps and the first relevant log message. Remove personal file paths before sharing logs. [Report a mobile issue](https://github.com/omarcosdecastro/Switch2Mobile/issues/new/choose)
 
-Contributions are voluntary donations. They do not buy features, priority support, early access, bug fixes or any influence over the roadmap. Roadmap decisions stay with the maintainers.
+## Credits and licence
 
-We do not accept contributions that are tied to, or conditioned on, anything that would facilitate piracy or break the law. Eglantine does not distribute copyrighted games, firmware, encryption keys or any other proprietary Nintendo material, and we do not ask or encourage anyone to share them. Eglantine is an independent project and is not affiliated with, endorsed by or sponsored by Nintendo.
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=eglantine-community%2Feglantine&type=date&legend=bottom-right">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=eglantine-community/eglantine&type=date&theme=dark&legend=bottom-right" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=eglantine-community/eglantine&type=date&legend=bottom-right" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=eglantine-community/eglantine&type=date&legend=bottom-right" />
- </picture>
-</a>
-
-## License
-
-Eglantine is licensed under the GPLv3 (or any later version). Refer to the [LICENSE.txt](https://github.com/Eglantine-Community/Eglantine/blob/nx2/LICENSE.txt) file.
+Djihad Mahboubi started Eglantine, which derives from Eden, Yuzu and Sudachi. Switch2Mobile is an independent fork. Nintendo has no affiliation with this project. Bring your own homebrew. [Upstream project](https://github.com/Eglantine-Community/Eglantine) · [GPL-3.0-or-later](./LICENSE.txt) · [Third-party licences](./LICENSES/)

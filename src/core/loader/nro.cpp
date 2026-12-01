@@ -7,6 +7,7 @@
 #include <array>
 #include <cstddef>
 #include <cstring>
+#include <limits>
 #include <optional>
 #include <string>
 #include <utility>
@@ -84,14 +85,19 @@ struct AssetHeader {
 };
 static_assert(sizeof(AssetHeader) == 0x38, "AssetHeader has incorrect size.");
 
+static bool FitsWithin(u64 offset, u64 size, u64 limit) {
+    return offset <= limit && size <= limit - offset;
+}
+
 AppLoader_NRO::AppLoader_NRO(FileSys::VirtualFile file_) : AppLoader(std::move(file_)) {
     NroHeader nro_header{};
     if (file->ReadObject(&nro_header) != sizeof(NroHeader)) {
         return;
     }
 
-    if (file->GetSize() >= nro_header.file_size + sizeof(AssetHeader)) {
-        const u64 offset = nro_header.file_size;
+    const u64 offset = nro_header.file_size;
+    const u64 file_size = file->GetSize();
+    if (offset >= sizeof(NroHeader) && FitsWithin(offset, sizeof(AssetHeader), file_size)) {
         AssetHeader asset_header{};
         if (file->ReadObject(&asset_header, offset) != sizeof(AssetHeader)) {
             return;
@@ -108,17 +114,22 @@ AppLoader_NRO::AppLoader_NRO(FileSys::VirtualFile file_) : AppLoader(std::move(f
             return;
         }
 
-        if (asset_header.nacp.size > 0) {
+        const auto has_asset = [&](const AssetSection& section) {
+            return section.size > 0 && section.offset >= sizeof(AssetHeader) &&
+                   FitsWithin(section.offset, section.size, file_size - offset);
+        };
+
+        if (has_asset(asset_header.nacp)) {
             nacp = std::make_unique<FileSys::NACP>(std::make_shared<FileSys::OffsetVfsFile>(
                 file, asset_header.nacp.size, offset + asset_header.nacp.offset, "Control.nacp"));
         }
 
-        if (asset_header.romfs.size > 0) {
+        if (has_asset(asset_header.romfs)) {
             romfs = std::make_shared<FileSys::OffsetVfsFile>(
                 file, asset_header.romfs.size, offset + asset_header.romfs.offset, "game.romfs");
         }
 
-        if (asset_header.icon.size > 0) {
+        if (has_asset(asset_header.icon) && asset_header.icon.size <= 1024 * 1024) {
             icon_data = file->ReadBytes(asset_header.icon.size, offset + asset_header.icon.offset);
         }
     }
@@ -148,53 +159,69 @@ bool AppLoader_NRO::IsHomebrew() {
            nro_header.magic_ext2 == Common::MakeMagic('B', 'R', 'E', 'W');
 }
 
-static constexpr u32 PageAlignSize(u32 size) {
-    return static_cast<u32>((size + Core::Memory::YUZU_PAGEMASK) & ~Core::Memory::YUZU_PAGEMASK);
-}
-
 static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
-                        const std::vector<u8>& data) {
-    if (data.size() < sizeof(NroHeader)) {
-        return {};
+                        std::vector<u8> program_image) {
+    if (program_image.size() < sizeof(NroHeader)) {
+        return false;
     }
 
     // Read NSO header
     NroHeader nro_header{};
-    std::memcpy(&nro_header, data.data(), sizeof(NroHeader));
+    std::memcpy(&nro_header, program_image.data(), sizeof(NroHeader));
     if (nro_header.magic != Common::MakeMagic('N', 'R', 'O', '0')) {
-        return {};
+        return false;
     }
 
-    // Build program image
-    std::vector<u8> program_image(PageAlignSize(nro_header.file_size));
-    std::memcpy(program_image.data(), data.data(), program_image.size());
-    if (program_image.size() != PageAlignSize(nro_header.file_size)) {
-        return {};
+    const u64 file_size = nro_header.file_size;
+    if (file_size < sizeof(NroHeader) || file_size != program_image.size()) {
+        return false;
+    }
+    constexpr u64 page_size = Core::Memory::YUZU_PAGESIZE;
+    const u64 aligned_file_size = Common::AlignUp(file_size, page_size);
+    if (aligned_file_size > std::numeric_limits<u32>::max()) {
+        return false;
     }
 
     Kernel::CodeSet codeset;
+    u64 previous_segment_end = 0;
     for (std::size_t i = 0; i < nro_header.segments.size(); ++i) {
-        codeset.segments[i].addr = nro_header.segments[i].offset;
-        codeset.segments[i].offset = nro_header.segments[i].offset;
-        codeset.segments[i].size = PageAlignSize(nro_header.segments[i].size);
+        const u64 offset = nro_header.segments[i].offset;
+        const u64 size = nro_header.segments[i].size;
+        const u64 aligned_size = Common::AlignUp(size, page_size);
+        if (offset % page_size != 0 || offset < previous_segment_end ||
+            !FitsWithin(offset, size, file_size) ||
+            !FitsWithin(offset, aligned_size, aligned_file_size)) {
+            return false;
+        }
+        codeset.segments[i].addr = offset;
+        codeset.segments[i].offset = offset;
+        codeset.segments[i].size = static_cast<u32>(aligned_size);
+        previous_segment_end = offset + aligned_size;
     }
 
-    // Default .bss to NRO header bss size if MOD0 section doesn't exist
-    u32 bss_size{PageAlignSize(nro_header.bss_size)};
-
-    // Read MOD header
-    ModHeader mod_header{};
-    std::memcpy(&mod_header, program_image.data() + nro_header.module_header_offset,
-                sizeof(ModHeader));
-
-    const bool has_mod_header{mod_header.magic == Common::MakeMagic('M', 'O', 'D', '0')};
-    if (has_mod_header) {
-        // Resize program image to include .bss section and page align each section
-        bss_size = PageAlignSize(mod_header.bss_end_offset - mod_header.bss_start_offset);
+    u64 bss_bytes = nro_header.bss_size;
+    if (nro_header.module_header_offset != 0) {
+        ModHeader mod_header{};
+        if (!FitsWithin(nro_header.module_header_offset, sizeof(ModHeader), file_size)) {
+            return false;
+        }
+        std::memcpy(&mod_header, program_image.data() + nro_header.module_header_offset,
+                    sizeof(ModHeader));
+        if (mod_header.magic == Common::MakeMagic('M', 'O', 'D', '0')) {
+            if (mod_header.bss_end_offset < mod_header.bss_start_offset) {
+                return false;
+            }
+            bss_bytes = mod_header.bss_end_offset - mod_header.bss_start_offset;
+        }
+    }
+    const u64 bss_size = Common::AlignUp(bss_bytes, page_size);
+    if (!FitsWithin(aligned_file_size, bss_size, std::numeric_limits<u32>::max())) {
+        return false;
     }
 
-    codeset.DataSegment().size += bss_size;
-    program_image.resize(static_cast<u32>(program_image.size()) + bss_size);
+    program_image.resize(aligned_file_size + bss_size);
+    codeset.DataSegment().size += static_cast<u32>(bss_size);
+
     struct ConfigEntry {
         u32_le key;
         u32_le flags;
@@ -231,6 +258,9 @@ static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
 
         const size_t entries_and_argv =
             Common::AlignUp(kConfigTableSize + argv_string.size(), Core::Memory::YUZU_PAGESIZE);
+        if (!FitsWithin(program_image.size(), entries_and_argv, std::numeric_limits<u32>::max())) {
+            return false;
+        }
 
         args_offset_in_image = program_image.size();
         codeset.DataSegment().size += static_cast<u32>(entries_and_argv);
@@ -329,7 +359,13 @@ static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
 
 bool AppLoader_NRO::LoadNro(Core::System& system, Kernel::KProcess& process,
                             const FileSys::VfsFile& nro_file) {
-    return LoadNroImpl(system, process, nro_file.ReadAllBytes());
+    NroHeader header{};
+    if (nro_file.ReadObject(&header) != sizeof(NroHeader) ||
+        header.magic != Common::MakeMagic('N', 'R', 'O', '0') ||
+        header.file_size < sizeof(NroHeader) || header.file_size > nro_file.GetSize()) {
+        return false;
+    }
+    return LoadNroImpl(system, process, nro_file.ReadBytes(header.file_size));
 }
 
 AppLoader_NRO::LoadResult AppLoader_NRO::Load(Kernel::KProcess& process, Core::System& system) {

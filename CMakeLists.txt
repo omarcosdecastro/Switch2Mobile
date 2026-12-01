@@ -9,11 +9,15 @@ cmake_minimum_required(VERSION 3.31)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "15.0" CACHE STRING "macOS deployment target")
 project(yuzu)
 
+if (IOS)
+    enable_language(OBJC OBJCXX)
+endif()
+
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/CMakeModules")
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/CMakeModules/find")
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/externals/cmake-modules")
 
-set(CPM_SOURCE_CACHE ${CMAKE_SOURCE_DIR}/.cache/cpm)
+set(CPM_SOURCE_CACHE "${CMAKE_SOURCE_DIR}/.cache/cpm" CACHE PATH "CPM source cache")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_SCAN_FOR_MODULES 0)
 
@@ -285,7 +289,12 @@ option(YUZU_LEGACY "Apply patches that improve compatibility with older GPUs (e.
 
 option(NIGHTLY_BUILD "Use Nightly qualifiers in the update checker and build metadata" OFF)
 
-set(EGLANTINE_UPDATE_REPO "Eglantine-Community/Eglantine" CACHE STRING "GitHub owner/name repository the update checker reads releases from")
+if (ANDROID)
+    set(EGLANTINE_DEFAULT_UPDATE_REPO "omarcosdecastro/Switch2Mobile")
+else()
+    set(EGLANTINE_DEFAULT_UPDATE_REPO "Eglantine-Community/Eglantine")
+endif()
+set(EGLANTINE_UPDATE_REPO "${EGLANTINE_DEFAULT_UPDATE_REPO}" CACHE STRING "GitHub owner/name repository the update checker reads releases from")
 set(EGLANTINE_RELEASE_PLATFORM "" CACHE STRING "Release asset platform of this build, e.g. windows-x86_64, linux-aarch64-pgo, macos-arm64")
 
 # GetSCMRev (CMakeModules/GetSCMRev.cmake) reads GIT-COMMIT, GIT-REFSPEC,
@@ -429,7 +438,17 @@ else()
     set(OPENSSL_CONFIGURE_VERBOSE ON)
 
     if (OpenSSL_ADDED)
-        AddJsonPackage(openssl-cmake)
+        set(openssl_ios_option)
+        if (IOS AND CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+            set(OPENSSL_TARGET_PLATFORM iossimulator-arm64-xcrun)
+            set(openssl_ios_option OPTIONS
+                "OPENSSL_CONFIGURE_OPTIONS -mios-simulator-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")
+        elseif (IOS)
+            set(OPENSSL_TARGET_PLATFORM ios64-xcrun)
+            set(openssl_ios_option OPTIONS
+                "OPENSSL_CONFIGURE_OPTIONS -miphoneos-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")
+        endif()
+        AddJsonPackage(NAME openssl-cmake ${openssl_ios_option})
     endif()
 endif()
 
@@ -445,6 +464,14 @@ set(ENABLE_TESTING OFF)
 
 # boost
 set(BOOST_INCLUDE_LIBRARIES algorithm icl pool container heap asio headers process filesystem crc variant)
+if (IOS)
+    if (NOT ARCHITECTURE_arm64)
+        message(FATAL_ERROR "The iOS app requires an arm64 target.")
+    endif()
+    set(BOOST_CONTEXT_ARCHITECTURE arm64 CACHE STRING "Boost.Context architecture" FORCE)
+    set(BOOST_CONTEXT_ABI aapcs CACHE STRING "Boost.Context ABI" FORCE)
+    list(REMOVE_ITEM BOOST_INCLUDE_LIBRARIES process)
+endif()
 
 AddJsonPackage(boost)
 
@@ -549,7 +576,12 @@ endfunction()
 # Put these BEFORE EXTERNALS or Boost WILL die
 # =============================================
 
-if (APPLE)
+if (IOS)
+    foreach(fw UIKit Metal QuartzCore CoreVideo CoreMedia CoreGraphics IOSurface Security Foundation UniformTypeIdentifiers CFNetwork)
+        find_library(${fw}_LIBRARY ${fw} REQUIRED)
+        list(APPEND PLATFORM_LIBRARIES ${${fw}_LIBRARY})
+    endforeach()
+elseif (APPLE)
     foreach(fw Carbon Metal Cocoa IOKit CoreVideo CoreMedia Security UniformTypeIdentifiers Foundation)
         find_library(${fw}_LIBRARY ${fw} REQUIRED)
         list(APPEND PLATFORM_LIBRARIES ${${fw}_LIBRARY})

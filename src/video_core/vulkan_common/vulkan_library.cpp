@@ -21,7 +21,9 @@ std::shared_ptr<Common::DynamicLibrary> OpenLibrary(
     return context->GetDriverLibrary();
 #else
     auto library = std::make_shared<Common::DynamicLibrary>();
-#ifdef __APPLE__
+#if defined(EGLANTINE_STATIC_MOLTENVK)
+    // The iOS app links MoltenVK as part of the executable.
+#elif defined(__APPLE__)
     const auto libvulkan_filename =
         Common::FS::GetBundleDirectory() / "Contents/Frameworks/libvulkan.1.dylib";
     const auto libmoltenvk_filename =

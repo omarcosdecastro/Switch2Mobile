@@ -17,12 +17,13 @@ jobs:
   cleanup:
     runs-on: ubuntu-26.04
     if: >-
-      github.event_name != 'delete' || github.event.ref_type == 'branch'
+      github.repository == 'Eglantine-Community/Eglantine' &&
+      (github.event_name != 'delete' || github.event.ref_type == 'branch')
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Remove the branch release
         if: github.event_name == 'pull_request' || github.event_name == 'delete'

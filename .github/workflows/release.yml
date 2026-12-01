@@ -40,6 +40,7 @@ permissions:
 jobs:
   release:
     name: Publish ${{ inputs.tag }}
+    if: github.repository == 'Eglantine-Community/Eglantine'
     runs-on: ubuntu-26.04
     env:
       GH_TOKEN: ${{ github.token }}
@@ -52,7 +53,7 @@ jobs:
       # Check out trusted CI scripts from the default branch, not files from a PR/branch build.
       # This job has contents:write, so it must never execute tools from the untrusted build commit.
       - name: Check out trusted release scripts
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
@@ -73,7 +74,7 @@ jobs:
           fi
 
       - name: Download binaries
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: eglantine-*-${{ inputs.sha }}
           path: artifacts

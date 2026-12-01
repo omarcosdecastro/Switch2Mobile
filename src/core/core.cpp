@@ -771,7 +771,9 @@ bool System::GetNVDECActive() {
 }
 
 void System::InitializeDebugger() {
+#ifndef EGLANTINE_NO_GDBSTUB
     impl->InitializeDebugger(*this, Settings::values.gdbstub_port.GetValue());
+#endif
 }
 
 SystemResultStatus System::Load(Frontend::EmuWindow& emu_window, const std::string& filepath,

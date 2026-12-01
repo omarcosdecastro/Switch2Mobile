@@ -3,8 +3,8 @@
 ## Prerequisites
 
 - [Android Studio](https://developer.android.com/studio), with Android SDK Platform 36, NDK `28.2.13676358`, and CMake `3.31.5` installed through SDK Manager.
-- JDK 17 (Android Studio's bundled JBR is suitable).
-- Git, with the repository's submodules initialized.
+- JDK 17 and Git.
+- `glslangValidator` on the build host. Install the `glslang` Homebrew formula on macOS or the `glslang-tools` package on Debian and Ubuntu.
 
 :::warning[Version requirements]
 
@@ -31,14 +31,18 @@ Run a Gradle task from `src/android`. For example:
 
 ```sh
 cd src/android
-./gradlew assembleMainlineRelWithDebInfo
+./gradlew :app:assembleMainlineDebug
 ```
 
-Use `assemble<Flavor><BuildType>` for another combination (for example, `assembleGenshinSpoofRelWithDebInfo`). To pass additional arguments to CMake, set the Gradle project property `YUZU_ANDROID_ARGS`, for example:
+Install the debug APK on an Android 13 or later ARM64 device with Vulkan support.
 
 ```sh
-./gradlew assembleMainlineRelWithDebInfo -PYUZU_ANDROID_ARGS="-DENABLE_DEBUG_TOOLS=ON"
+adb install -r app/build/outputs/apk/mainline/debug/app-mainline-debug.apk
 ```
+
+Grant folder access through the system picker. The library scans folders for supported homebrew and game formats, including `.nro` and `.nup`.
+
+Use `assemble<Flavor><BuildType>` for another combination. Pass additional CMake arguments using the Gradle property `YUZU_ANDROID_ARGS`.
 
 The APK is written under `app/build/outputs/apk/<flavor>/<buildType>/`. Bundle tasks (`bundle<Flavor><BuildType>`) write AABs under `app/build/outputs/bundle/<flavor><buildType>/`. The generated `copy<Flavor><BuildType>Outputs` task copies both artifacts, when built, into the repository's `artifacts/` directory.
 
@@ -48,16 +52,25 @@ The Android Gradle project combines one product flavor with one build type. All 
 
 | Flavor | App variant | Minimum Android SDK | Purpose |
 | --- | --- | ---: | --- |
-| `mainline` | Eglantine | 33 | Standard build |
-| `genshinSpoof` | Eglantine Optimized | 35 | Genshin Spoof build |
-| `legacy` | Eglantine Legacy | 29 | Compatibility patches for older GPUs |
-| `chromeOS` | Eglantine ChromeOS | 24 (default) | ChromeOS x86_64 build |
+| `mainline` | Switch2Mobile | 33 | Standard build |
+| `legacy` | Switch2Mobile Legacy | 29 | Compatibility patches for older GPUs |
+| `chromeOS` | Switch2Mobile ChromeOS | 24 (default) | ChromeOS x86_64 build |
 
 | Build type | Gradle suffix | Description |
 | --- | --- | --- |
 | `debug` | `Debug` | Debuggable build |
 | `relWithDebInfo` | `RelWithDebInfo` | Debuggable release-style build with JNI debugging |
-| `release` | `Release` | Minified, non-debuggable build; uses the configured release keystore when available, otherwise the default debug key |
+| `release` | `Release` | Minified build. Signing requires `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASS`, and `ANDROID_KEY_ALIAS`. Without them, the APK is unsigned. |
+
+Android builds that enable the update checker use releases from `omarcosdecastro/Switch2Mobile`. The standard mainline debug build disables update checks.
+
+The mainline package is `io.github.omarcosdecastro.eglantine`. The debug build adds `.debug`. Android treats this as a separate app from upstream Eden. Existing saves remain in the upstream app's data directory. Use the Android settings export and import actions to transfer user data.
+
+Validate each distributable APK against Android's [16 KB page-size requirements](https://developer.android.com/guide/practices/page-sizes). Test the native libraries on a 16 KB runtime as well as checking their ELF alignment.
+
+The CPU uses Dynarmic and guest page tables when the Android host uses 16 KB pages. Direct guest mappings and native code execution require 4 KB host pages in this build.
+
+For CPU checks on an emulator whose Vulkan driver lacks features the renderer needs, select **None** under **Debug > GPU > API** and start an unencrypted homebrew fixture. This runs the CPU and guest services without rendering frames.
 
 :::note[ChromeOS task names]
 

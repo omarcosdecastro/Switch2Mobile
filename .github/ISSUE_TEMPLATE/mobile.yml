@@ -1,0 +1,34 @@
+name: Mobile homebrew or app issue
+description: Report a reproducible problem on Android, iPhone, iPad or Simulator.
+body:
+  - type: dropdown
+    id: target
+    attributes:
+      label: Where did it happen?
+      options:
+        - Android device
+        - Android emulator
+        - iPhone or iPad
+        - iOS Simulator
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Device, OS, build revision and renderer
+      placeholder: Android emulator, API 36, commit or build ID, Vulkan SwiftShader
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps, expected result and actual result
+      description: Include the homebrew name and version if the problem involves a file.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Relevant log excerpt
+      description: Share only the lines around the first error. Remove account names and personal paths. Keep keys, firmware and game files private.
+      render: text

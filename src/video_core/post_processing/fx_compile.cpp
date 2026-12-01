@@ -43,7 +43,11 @@ FxCompileResult CompileFxEffect(const std::filesystem::path& path, u32 width, u3
         preprocessor.add_include_path(include);
     }
 
-    if (!preprocessor.append_file(path)) {
+    const auto replacement = GetLegacyFxReplacement(path);
+    const bool preprocessed = replacement.empty()
+                                  ? preprocessor.append_file(path)
+                                  : preprocessor.append_string(std::string{replacement}, path);
+    if (!preprocessed) {
         result.error = preprocessor.errors();
         if (result.error.empty()) {
             result.error = "Failed to preprocess " + Common::FS::PathToUTF8String(path);

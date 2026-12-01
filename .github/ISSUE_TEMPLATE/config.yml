@@ -1,4 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Eden Discord
-    url: https://discord.gg/HstXbPch7X
+  - name: Upstream Eglantine
+    url: https://github.com/Eglantine-Community/Eglantine
+    about: Visit the upstream project for its desktop emulator and community links.

@@ -1,16 +1,16 @@
 # The Legend of Zelda: Ocarina of Time (Switch 2, NUP)
 
-- Game: `/run/media/kraibse/SOINC/emulation/Switch 2/games/The Legend of Zelda Ocarina of TIme [04004860224DEC000].nup`
+- Game: user-provided Ocarina of Time NUP
   (a standalone update NUP; boots the update program directly). Shader cache key `0400486024dec000`.
-- Firmware: `/run/media/kraibse/SOINC/emulation/Switch 2/firmware/firmware` (user-provided).
-- Shader dumps: `~/Documents/hermes/eglantine/oot-shader-dump` (all 1937 lowered as of 6b934346d7).
+- Firmware: user-provided firmware directory.
+- Shader dumps: all 1937 lowered as of 6b934346d7.
 
 ## Reaching a scene
 
 - Title screen with 3D background after ~90 s (first boot of a build is longer: pipelines compile).
 - `press a` (hold 200) at the title -> load screen; `a` again picks the newest save, `a` confirms;
   gameplay ~40-75 s later (Kokiri Forest in the user's save).
-- Script: `scripts/to_gameplay.sh` in this skill.
+- Script: `scripts/to_gameplay.sh --game "/absolute/path/to/game.nup"` in this skill.
 
 ## Findings so far (2026-11-05)
 

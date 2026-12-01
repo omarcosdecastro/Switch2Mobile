@@ -9,6 +9,7 @@
 #include "common/fs/fs_util.h"
 #include "common/fs/path_util.h"
 #include "common/logging.h"
+#include "common/string_util.h"
 #include "video_core/post_processing/fx_compile.h"
 #include "video_core/post_processing/fx_effect.h"
 
@@ -200,6 +201,26 @@ FxEffectDesc DescribeEffect(const std::filesystem::path& path, const std::filesy
 
 std::filesystem::path GetFxRootDirectory() {
     return Common::FS::GetEdenPath(Common::FS::EdenPath::PostShaderDir);
+}
+
+std::string_view GetLegacyFxReplacement(const std::filesystem::path& path) {
+    if (path != GetFxRootDirectory() / "AMDBoost.fx") {
+        return {};
+    }
+
+    for (const auto& bundled : BUNDLED_FX_EFFECTS) {
+        if (bundled.name != "AMDBoost.fx") {
+            continue;
+        }
+        // Earlier installations used the reserved word 'sample' in this effect.
+        const auto previous = Common::ReplaceAll(std::string{bundled.source}, "sample_color", "sample");
+        Common::FS::IOFile file{path, Common::FS::FileAccessMode::Read};
+        if (file.IsOpen() && file.GetSize() == previous.size() &&
+            file.ReadString(previous.size()) == previous) {
+            return bundled.source;
+        }
+    }
+    return {};
 }
 
 std::vector<std::filesystem::path> GetFxIncludePaths(const std::filesystem::path& effect_path) {

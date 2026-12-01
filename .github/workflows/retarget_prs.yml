@@ -9,7 +9,9 @@ permissions:
 
 jobs:
   retarget:
-    if: github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.head.ref != 'nx2-experimental'
+    if: >-
+      github.repository == 'Eglantine-Community/Eglantine' &&
+      (github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.head.ref != 'nx2-experimental')
     runs-on: ubuntu-latest
     steps:
       - env:

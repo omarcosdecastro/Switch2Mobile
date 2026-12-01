@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # eden-cli under gdb, for `lab_ctl launch --binary <this>`: SIGINT to eden-cli stops it and dumps
 # every thread's stack to stdout (emulator.log). dynarmic uses SIGSEGV for guest memory: pass it.
-REPO=${REPO:-/home/kraibse/clones/Eglantine}
+REPO=${REPO:-$(CDPATH= cd -- "$(dirname -- "$0")/../../../.." && pwd)}
+[ -n "$REPO" ] || exit 1
 exec gdb -q -batch -nx \
   -ex 'set pagination off' -ex 'set print thread-events off' \
   -ex 'handle SIGSEGV nostop noprint pass' -ex 'handle SIGBUS nostop noprint pass' \

@@ -33,6 +33,9 @@
 #ifndef _WIN32
 #include <unistd.h>
 #endif
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
 
 #include "common/common_types.h"
 #include "common/logging.h"
@@ -126,7 +129,9 @@ inline bool StartLab() {
     if (DrawListDir().empty()) {
         status = "EDEN_NX2_LAB needs EDEN_NX2_DIAG_DIR";
     } else {
-#ifdef _WIN32
+#if defined(__APPLE__) && TARGET_OS_IOS
+        status = "Run the shader lab on a desktop host";
+#elif defined(_WIN32)
         status = "EDEN_NX2_LAB is not supported on Windows, run tools/nx2/shader_lab.py yourself";
 #else
         const auto script = std::filesystem::path{Env("EDEN_NX2_LAB_SCRIPT") ? Env("EDEN_NX2_LAB_SCRIPT")

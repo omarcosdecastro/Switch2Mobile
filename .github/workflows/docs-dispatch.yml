@@ -20,6 +20,7 @@ concurrency:
 
 jobs:
   dispatch:
+    if: github.repository == 'Eglantine-Community/Eglantine'
     runs-on: ubuntu-latest
     steps:
       - name: Ask the docs repository to rebuild
@@ -29,7 +30,6 @@ jobs:
           SOURCE_REF: ${{ github.sha }}
           SOURCE_BRANCH: ${{ github.ref_name }}
         run: |
-          # Forks and pull requests do not get the secret; nothing to do there.
           if [ -z "$GH_TOKEN" ]; then
             echo "DOCS_DISPATCH_TOKEN is not set, skipping the docs rebuild."
             exit 0

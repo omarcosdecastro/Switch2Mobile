@@ -1,0 +1,23 @@
+# Switch2Mobile
+
+> A mobile homebrew fork of Eglantine. Android uses Vulkan. iPhone and iPad builds link MoltenVK. The iOS Simulator uses a null renderer.
+
+## Start here
+
+- [Repository instructions](AGENTS.md): Project rules and supported verification entry points.
+- [Contribution policy](docs/policies/AI.mdx): Human review, disclosure and authorship requirements.
+- [Mobile automation](docs/build/MobileAutomation.mdx): Repeatable APK checks and guest execution tests.
+
+## Build and run
+
+- [Android](docs/build/Android.mdx): Gradle variants, toolchain and installation.
+- [iOS](docs/build/iOS.mdx): Device and Simulator builds, executable memory requirements and file import.
+- [Homebrew sample](examples/mobile-smoke/README.md): Reproducible offline guest program, expected output and normal exit.
+- [Recorded results](docs/mobile-checks.json): Original CPU test inputs by SHA-256 and observed guest values on each target.
+
+## Code
+
+- [Android app](src/android/app/src/main/): Native bridge, Kotlin interface and resources.
+- [iOS frontend](src/ios/): UIKit, input and session management.
+- [Shared loader](src/core/loader/nro.cpp): Homebrew validation and loading.
+- [APK alignment checker](tools/mobile/check_apk_alignment.py): Offline ZIP and ELF inspection.

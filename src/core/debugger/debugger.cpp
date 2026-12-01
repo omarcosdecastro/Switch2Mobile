@@ -4,6 +4,31 @@
 // SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include "core/debugger/debugger.h"
+
+#ifdef EGLANTINE_NO_GDBSTUB
+
+namespace Core {
+
+class DebuggerImpl {};
+
+Debugger::Debugger(System&, u16) {}
+Debugger::~Debugger() = default;
+
+bool Debugger::NotifyThreadStopped(Kernel::KThread*) {
+    return false;
+}
+
+bool Debugger::NotifyThreadWatchpoint(Kernel::KThread*, const Kernel::DebugWatchpoint&) {
+    return false;
+}
+
+void Debugger::NotifyShutdown() {}
+
+} // namespace Core
+
+#else
+
 #include <mutex>
 #include <utility>
 #include <type_traits>
@@ -23,7 +48,6 @@
 #include "common/polyfill_thread.h"
 #include "common/thread.h"
 #include "core/core.h"
-#include "core/debugger/debugger.h"
 #include "core/debugger/debugger_interface.h"
 #include "core/debugger/gdbstub.h"
 #include "core/hle/kernel/global_scheduler_context.h"
@@ -400,3 +424,5 @@ void Debugger::NotifyShutdown() {
 }
 
 } // namespace Core
+
+#endif

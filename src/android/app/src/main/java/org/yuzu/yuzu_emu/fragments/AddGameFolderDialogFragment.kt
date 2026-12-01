@@ -24,29 +24,33 @@ class AddGameFolderDialogFragment : DialogFragment() {
     private val gamesViewModel: GamesViewModel by activityViewModels()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val folderUriString = arguments?.getString(FOLDER_URI_STRING)?.takeUnless { it.isBlank() }
+            ?: return MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.add_game_folder)
+                .setMessage(R.string.add_games_warning_description)
+                .setPositiveButton(android.R.string.ok, null)
+                .create()
         val binding = DialogAddFolderBinding.inflate(layoutInflater)
-        val folderUriString = requireArguments().getString(FOLDER_URI_STRING)
-        if (folderUriString == null) {
-            dismiss()
-        }
         binding.path.text = Uri.parse(folderUriString).path
 
         return MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.add_game_folder)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
-                val newGameDir = GameDir(folderUriString!!, binding.deepScanSwitch.isChecked)
+                val newGameDir = GameDir(folderUriString, binding.deepScanSwitch.isChecked)
                 val calledFromGameFragment = requireArguments().getBoolean(
                     "calledFromGameFragment",
                     false
                 )
-                val job = gamesViewModel.addFolder(newGameDir, calledFromGameFragment)
-                job.invokeOnCompletion {
-                    homeViewModel.setGamesDirSelected(true)
+                val home = homeViewModel
+                gamesViewModel.addFolder(newGameDir, calledFromGameFragment).invokeOnCompletion { failure ->
+                    if (failure == null) {
+                        home.setGamesDirSelected(true)
+                    }
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .setView(binding.root)
-            .show()
+            .create()
     }
 
     companion object {

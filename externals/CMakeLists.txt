@@ -450,7 +450,18 @@ if (YUZU_CRASH_DUMPS AND NOT TARGET libbreakpad_client)
     endif()
 endif()
 
-if (APPLE)
+if (IOS AND NOT CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+    include(FetchContent)
+    FetchContent_Declare(moltenvk_ios
+        URL https://github.com/KhronosGroup/MoltenVK/releases/download/v1.4.2/MoltenVK-ios.tar
+        URL_HASH SHA256=b5d947b1660e6e9fed40b9cd2387e160aaab9e80b775c0cef7e14059405178c1
+    )
+    FetchContent_MakeAvailable(moltenvk_ios)
+    add_library(eglantine-moltenvk INTERFACE)
+    target_link_libraries(eglantine-moltenvk INTERFACE
+        "${moltenvk_ios_SOURCE_DIR}/MoltenVK/static/MoltenVK.xcframework"
+    )
+elseif (APPLE AND NOT IOS)
     # moltenvk
     if (NOT YUZU_USE_BUNDLED_MOLTENVK)
         find_library(MOLTENVK_LIBRARY MoltenVK)

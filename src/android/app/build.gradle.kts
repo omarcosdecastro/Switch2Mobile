@@ -64,7 +64,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.eden.eden_emulator"
+        applicationId = "io.github.omarcosdecastro.eglantine"
         minSdk = 24
         targetSdk = 36
         versionName = getGitVersion()
@@ -84,6 +84,8 @@ android {
                         "-DYUZU_USE_CPM=ON",
                         "-DCPMUTIL_FORCE_BUNDLED=ON",
                         "-DYUZU_USE_BUNDLED_FFMPEG=ON",
+                        "-DENABLE_MCP_SERVER=OFF",
+                        "-DYUZU_DOWNLOAD_ANDROID_VVL=OFF",
                         "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
                         "-DBUILD_TESTING=OFF",
                         "-DYUZU_TESTS=OFF",
@@ -114,12 +116,6 @@ android {
                 keyPassword = System.getenv("ANDROID_KEYSTORE_PASS")
             }
         }
-        create("default") {
-            storeFile = file("$projectDir/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
     }
 
     // The app name is constructed with the appNameSuffix and appNameBase manifest placeholders
@@ -129,11 +125,7 @@ android {
     buildTypes {
         // Signed by release key, allowing for upload to Play Store.
         release {
-            signingConfig = if (keystoreFile != null) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("default")
-            }
+            signingConfig = signingConfigs.findByName("release")
 
             if (isNightly) {
                 applicationIdSuffix = ".nightly"
@@ -154,7 +146,7 @@ android {
         // Attaches 'debug' suffix to version and package name, allowing installation alongside the release build.
         register("relWithDebInfo") {
             isDefault = true
-            signingConfig = signingConfigs.getByName("default")
+            signingConfig = signingConfigs.getByName("debug")
             isDebuggable = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -171,7 +163,7 @@ android {
         // Signed by debug key disallowing distribution on Play Store.
         // Attaches 'debug' suffix to version and package name, allowing installation alongside the release build.
         debug {
-            signingConfig = signingConfigs.getByName("default")
+            signingConfig = signingConfigs.getByName("debug")
             isDebuggable = true
             isJniDebuggable = true
             versionNameSuffix = "-debug"
@@ -181,8 +173,7 @@ android {
         }
     }
 
-    // appNameBase is used for the primary identifier
-    // this should be "Eden <flavorName>"
+    val appName = "Switch2Mobile"
     flavorDimensions.add("version")
     productFlavors {
         create("mainline") {
@@ -190,26 +181,7 @@ android {
             isDefault = true
             minSdk = 33
 
-            manifestPlaceholders += mapOf("appNameBase" to "Eden")
-            resValue("string", "app_name_suffixed", "Eden")
-
-            ndk {
-                abiFilters += listOf("arm64-v8a")
-            }
-        }
-
-        create("genshinSpoof") {
-            dimension = "version"
-            minSdk = 35
-            manifestPlaceholders += mapOf("appNameBase" to "Eden Optimized")
-            resValue("string", "app_name_suffixed", "Eden Optimized")
-            applicationId = "com.miHoYo.Yuanshen"
-
-            externalNativeBuild {
-                cmake {
-                    arguments.add("-DGENSHIN_SPOOF=ON")
-                }
-            }
+            manifestPlaceholders += mapOf("appNameBase" to appName)
 
             ndk {
                 abiFilters += listOf("arm64-v8a")
@@ -219,9 +191,8 @@ android {
         create("legacy") {
             dimension = "version"
             minSdk = 29
-            manifestPlaceholders += mapOf("appNameBase" to "Eden Legacy")
-            resValue("string", "app_name_suffixed", "Eden Legacy")
-            applicationId = "dev.legacy.eden_emulator"
+            manifestPlaceholders += mapOf("appNameBase" to "$appName Legacy")
+            applicationIdSuffix = ".legacy"
 
             externalNativeBuild {
                 cmake {
@@ -242,8 +213,8 @@ android {
 
         create("chromeOS") {
             dimension = "version"
-            manifestPlaceholders += mapOf("appNameBase" to "Eden ChromeOS")
-            resValue("string", "app_name_suffixed", "Eden ChromeOS")
+            manifestPlaceholders += mapOf("appNameBase" to "$appName ChromeOS")
+            applicationIdSuffix = ".chromeos"
 
             ndk {
                 abiFilters += listOf("x86_64")
@@ -265,12 +236,12 @@ android {
     }
 
     productFlavors.all {
-        val currentName = manifestPlaceholders["appNameBase"] as? String ?: "Eden"
+        val currentName = manifestPlaceholders["appNameBase"] as? String ?: appName
         val suffix = if (isNightly) " Nightly" else ""
 
         // apply nightly suffix I/A
         resValue("string", "app_name_suffixed", "$currentName$suffix")
-        resValue("string", "app_name", "Eden$suffix")
+        resValue("string", "app_name", "$appName$suffix")
     }
 
     sourceSets {
@@ -278,6 +249,16 @@ android {
             java.srcDir("${edenDir}/externals/generated/sdl/java")
             kotlin.srcDir("${edenDir}/externals/generated/sdl/java")
         }
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val taskSuffix = variant.name.replaceFirstChar { it.uppercaseChar() }
+    val compileKotlin = "compile${taskSuffix}Kotlin"
+    val compileJava = "compile${taskSuffix}JavaWithJavac"
+    tasks.matching { it.name == compileKotlin || it.name == compileJava }.configureEach {
+        // CMake copies the Java bindings from the same SDL3 bundle as the native library.
+        dependsOn("externalNativeBuild$taskSuffix")
     }
 }
 

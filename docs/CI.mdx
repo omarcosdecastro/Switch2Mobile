@@ -7,7 +7,11 @@ description: Eglantine CI pipeline and release workflow documentation
 
 The `ci` workflow builds Linux, Windows, and macOS packages, optionally builds Nix packages, and can publish a GitHub Release. Reusable platform workflows upload artifacts; `release` assembles them and publishes only when its conditions pass.
 
-## What runs when
+## Switch2Mobile fork
+
+The inherited desktop CI can produce build artifacts on a manual request or an eligible internal pull request. Automatic upstream release and maintenance jobs require the upstream repository. External GitHub Actions use verified commit IDs. Inline comments identify the original version references for maintenance. Use the [mobile verification guide](./build/MobileAutomation) for Android and iOS.
+
+## What runs in the upstream repository
 
 | Workflow/event | Build selection | Publish behavior |
 | --- | --- | --- |
