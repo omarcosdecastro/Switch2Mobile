@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 260" role="img" aria-labelledby="title desc">
   <title id="title">Mobile emulation paths</title>
-  <desc id="desc">Android's library and the iOS file picker share the Eglantine core. The output uses Android Vulkan, iOS Metal through MoltenVK, or the null renderer in Simulator.</desc>
+  <desc id="desc">Android's library and the iOS file picker share the same emulation core. The output uses Android Vulkan, iOS Metal through MoltenVK, or the null renderer in Simulator.</desc>
   <rect width="600" height="260" rx="16" fill="#101e26"/>
   <g fill="none" stroke="#6cbab2" stroke-width="2">
     <path d="M150 68v16h150v16m150-32v16H300"/>
@@ -9,7 +9,7 @@
   <g font-family="system-ui,sans-serif" text-anchor="middle" font-size="19" fill="#eaf8f5">
     <text x="150" y="50">Android library</text><text x="450" y="50">iOS file picker</text>
     <rect x="176" y="99" width="248" height="49" rx="8" fill="#1f3f44" stroke="#78c5b8"/>
-    <text x="300" y="130" font-weight="700">Eglantine core</text>
+    <text x="300" y="130" font-weight="700">Emulation core</text>
     <text x="108" y="218">Vulkan</text><text x="300" y="218">MoltenVK → Metal</text><text x="492" y="218">Null renderer</text>
     <g fill="#b6ccd0" font-size="15"><text x="108" y="241">Android</text><text x="300" y="241">iPhone · iPad</text><text x="492" y="241">Simulator</text></g>
   </g>
