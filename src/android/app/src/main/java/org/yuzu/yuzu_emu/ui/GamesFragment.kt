@@ -5,7 +5,6 @@ package org.yuzu.yuzu_emu.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -14,7 +13,6 @@ import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.PopupMenu
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -22,9 +20,6 @@ import androidx.core.view.doOnPreDraw
 import androidx.core.view.updatePadding
 import androidx.core.widget.doOnTextChanged
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceManager
@@ -79,21 +74,11 @@ class GamesFragment : Fragment() {
         PreferenceManager.getDefaultSharedPreferences(YuzuApplication.appContext)
 
     private lateinit var mainActivity: MainActivity
-    private val browseHomebrew =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode == android.app.Activity.RESULT_OK) {
-                lifecycleScope.launch {
-                    gamesViewModel.isReloading.first { !it }
-                    gamesViewModel.reloadGames(true)
-                }
-            }
-        }
-    private val getGamesDirectory =
-        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { result ->
-            if (result != null) {
-                mainActivity.processGamesDir(result, true)
-            }
-        }
+    private val gameSources = GameSourcePicker(
+        this, { gamesViewModel },
+        onFilePickerFinished = { _binding?.openGameFile?.isEnabled = true },
+        onFolderSelected = { mainActivity.processGamesDir(it, true) }
+    )
 
     private fun getCurrentViewType(): Int {
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -194,11 +179,15 @@ class GamesFragment : Fragment() {
 
         updateButtonsVisibility()
 
+        binding.openGameFile.setOnClickListener {
+            it.isEnabled = false
+            gameSources.openFile()
+        }
         binding.homebrew.setOnClickListener {
-            browseHomebrew.launch(Intent(requireContext(), org.yuzu.yuzu_emu.homebrew.HomebrewActivity::class.java))
+            gameSources.openCatalog()
         }
         binding.addDirectory.setOnClickListener {
-            getGamesDirectory.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).data)
+            gameSources.openFolder()
         }
 
         binding.launchQlaunch?.setOnClickListener {

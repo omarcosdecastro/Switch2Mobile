@@ -33,6 +33,7 @@ val edenDir = project(":Eden").projectDir
 val catalogAssetDir = layout.buildDirectory.dir("generated/homebrewAssets")
 val catalogAssets = tasks.register<Sync>("copyHomebrewCatalog") {
     from(edenDir.resolve("library/catalog.json"))
+    from(edenDir.resolve("examples/mobile-smoke/mobile-smoke.nro"))
     into(catalogAssetDir)
 }
 
@@ -74,7 +75,7 @@ android {
         minSdk = 24
         targetSdk = 36
         versionName = mobileVersionName ?: getGitVersion()
-        versionCode = autoVersion
+        versionCode = providers.gradleProperty("mobileVersionCode").orNull?.toInt() ?: autoVersion
 
         externalNativeBuild {
             cmake {

@@ -21,7 +21,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.NavController
-import androidx.navigation.fragment.NavHostFragment
 import androidx.preference.PreferenceManager
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -32,7 +31,6 @@ import org.yuzu.yuzu_emu.databinding.ActivityMainBinding
 import org.yuzu.yuzu_emu.dialogs.NetPlayDialog
 import org.yuzu.yuzu_emu.features.settings.model.Settings
 import org.yuzu.yuzu_emu.fragments.AddGameFolderDialogFragment
-import org.yuzu.yuzu_emu.fragments.MessageDialogFragment
 import org.yuzu.yuzu_emu.model.AddonViewModel
 import org.yuzu.yuzu_emu.model.DriverViewModel
 import org.yuzu.yuzu_emu.model.GamesViewModel
@@ -68,8 +66,6 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
 
     override var themeId: Int = 0
 
-    private val CHECKED_DECRYPTION = "CheckedDecryption"
-    private var checkedDecryption = false
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(YuzuApplication.applyLanguage(base))
@@ -98,18 +94,6 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
         }
 
         setContentView(binding.root)
-
-        if (savedInstanceState != null) {
-            checkedDecryption = savedInstanceState.getBoolean(CHECKED_DECRYPTION)
-        }
-        if (!checkedDecryption) {
-            val firstTimeSetup = PreferenceManager.getDefaultSharedPreferences(applicationContext)
-                .getBoolean(Settings.PREF_FIRST_APP_LAUNCH, true)
-            if (!firstTimeSetup) {
-                checkKeys()
-            }
-            checkedDecryption = true
-        }
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
@@ -140,10 +124,6 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
             )
         }
 
-        val navHostFragment =
-            supportFragmentManager.findFragmentById(R.id.fragment_container) as NavHostFragment
-        setUpNavigation(navHostFragment.navController)
-
         homeViewModel.statusBarShadeVisible.collect(this) { showStatusBarShade(it) }
         homeViewModel.contentToInstall.collect(
             this,
@@ -153,15 +133,13 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
                 installContent(it)
             }
         }
-        homeViewModel.checkKeys.collect(this, resetState = { homeViewModel.setCheckKeys(false) }) {
-            if (it) checkKeys()
-        }
 
         // Dismiss previous notifications (should not happen unless a crash occurred)
         EmulationActivity.stopForegroundService(this)
 
-        val firstTimeSetup = PreferenceManager.getDefaultSharedPreferences(applicationContext)
-                .getBoolean(Settings.PREF_FIRST_APP_LAUNCH, true)
+        val preferences = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+        val firstTimeSetup = preferences.getBoolean(Settings.PREF_FIRST_APP_LAUNCH, true)
+        if (firstTimeSetup) preferences.edit { putBoolean(Settings.PREF_FIRST_APP_LAUNCH, false) }
 
         if (!firstTimeSetup && NativeLibrary.isUpdateCheckerEnabled() && BooleanSetting.ENABLE_UPDATE_CHECKS.getBoolean()) {
              checkForUpdates()
@@ -299,32 +277,8 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
         dialog.show()
     }
 
-    private fun checkKeys() {
-        if (!NativeLibrary.areKeysPresent()) {
-            MessageDialogFragment.newInstance(
-                titleId = R.string.keys_missing,
-                descriptionId = R.string.keys_missing_description,
-                helpLinkId = R.string.keys_missing_help
-            ).show(supportFragmentManager, MessageDialogFragment.TAG)
-        }
-    }
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putBoolean(CHECKED_DECRYPTION, checkedDecryption)
-    }
-
     fun finishSetup(navController: NavController) {
         navController.navigate(R.id.action_firstTimeSetupFragment_to_gamesFragment)
-    }
-
-    private fun setUpNavigation(navController: NavController) {
-        val firstTimeSetup = PreferenceManager.getDefaultSharedPreferences(applicationContext)
-            .getBoolean(Settings.PREF_FIRST_APP_LAUNCH, true)
-
-        if (firstTimeSetup && !homeViewModel.navigatedToSetup) {
-            navController.navigate(R.id.firstTimeSetupFragment)
-            homeViewModel.navigatedToSetup = true
-        }
     }
 
     private fun showStatusBarShade(visible: Boolean) {
@@ -481,7 +435,6 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
         InstallableActions.processFirmware(
             activity = this,
             fragmentManager = supportFragmentManager,
-            homeViewModel = homeViewModel,
             result = result,
             onComplete = onComplete
         )
@@ -490,8 +443,7 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
     fun uninstallFirmware() {
         InstallableActions.uninstallFirmware(
             activity = this,
-            fragmentManager = supportFragmentManager,
-            homeViewModel = homeViewModel
+            fragmentManager = supportFragmentManager
         )
     }
 

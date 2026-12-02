@@ -8,7 +8,6 @@
 
 namespace {
 
-constexpr NSUInteger MaxHomebrewBytes = 256 * 1024 * 1024;
 constexpr NSUInteger NroHeaderBytes = 0x80;
 
 NSError* ImportError(NSString* message) {
@@ -17,7 +16,7 @@ NSError* ImportError(NSString* message) {
                            userInfo:@{NSLocalizedDescriptionKey: message}];
 }
 
-bool IsHomebrew(NSURL* url, NSError** error) {
+bool IsHomebrew(NSURL* url, uint64_t& fileSize, NSError** error) {
     NSDictionary* values = [url resourceValuesForKeys:@[NSURLIsRegularFileKey, NSURLFileSizeKey]
                                                 error:error];
     if (!values) {
@@ -25,9 +24,8 @@ bool IsHomebrew(NSURL* url, NSError** error) {
     }
     NSNumber* size = values[NSURLFileSizeKey];
     if (![values[NSURLIsRegularFileKey] boolValue] || !size ||
-        size.unsignedLongLongValue < NroHeaderBytes ||
-        size.unsignedLongLongValue > MaxHomebrewBytes) {
-        *error = ImportError(NSLocalizedString(@"Choose a homebrew file between 128 bytes and 256 MiB.", nil));
+        size.longLongValue < static_cast<int64_t>(NroHeaderBytes)) {
+        *error = ImportError(NSLocalizedString(@"Choose a regular homebrew file with a complete NRO header.", nil));
         return false;
     }
 
@@ -56,40 +54,36 @@ bool IsHomebrew(NSURL* url, NSError** error) {
         *error = ImportError(NSLocalizedString(@"The NRO declares an invalid image size.", nil));
         return false;
     }
+    fileSize = size.unsignedLongLongValue;
     return true;
 }
 
 } // namespace
 
-NSURL* CopyHomebrew(NSURL* source, NSURL* directory, NSError** error) {
-    if (!source.isFileURL ||
-        ![source.pathExtension.lowercaseString isEqualToString:@"nro"]) {
+BOOL ReadHomebrew(NSURL* source, NSError** error,
+                  BOOL (^accessor)(NSURL*, uint64_t, NSError**)) {
+    if (!source.isFileURL || ![source.pathExtension.lowercaseString isEqualToString:@"nro"]) {
         *error = ImportError(NSLocalizedString(@"Choose a .nro homebrew file.", nil));
-        return nil;
+        return NO;
     }
-
-    NSURL* target = [directory URLByAppendingPathComponent:@"homebrew.nro" isDirectory:NO];
     const BOOL hasAccess = [source startAccessingSecurityScopedResource];
     NSFileCoordinator* coordinator = [[NSFileCoordinator alloc] initWithFilePresenter:nil];
-    __block NSError* copyError = nil;
-    __block BOOL copied = NO;
+    __block BOOL success = NO;
+    __block NSError* operationError = nil;
     NSError* coordinationError = nil;
     [coordinator coordinateReadingItemAtURL:source options:0 error:&coordinationError
                                byAccessor:^(NSURL* readable) {
-        NSError* operationError = nil;
-        if (IsHomebrew(readable, &operationError)) {
-            copied = [NSFileManager.defaultManager copyItemAtURL:readable
-                                                          toURL:target error:&operationError];
-        }
-        copyError = operationError;
+        uint64_t size = 0;
+        NSError* readError = nil;
+        success = IsHomebrew(readable, size, &readError) && accessor(readable, size, &readError);
+        operationError = readError;
     }];
     if (hasAccess) {
         [source stopAccessingSecurityScopedResource];
     }
-    if (!copied) {
-        *error = coordinationError ?: copyError ?:
+    if (!success) {
+        *error = coordinationError ?: operationError ?:
             ImportError(NSLocalizedString(@"Could not read the selected file.", nil));
-        return nil;
     }
-    return target;
+    return success;
 }

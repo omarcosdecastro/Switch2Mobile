@@ -141,8 +141,7 @@ class InstallableFragment : Fragment() {
                 install = {
                     InstallableActions.uninstallFirmware(
                         activity = requireActivity(),
-                        fragmentManager = parentFragmentManager,
-                        homeViewModel = homeViewModel
+                        fragmentManager = parentFragmentManager
                     )
                 }
             ),
@@ -219,7 +218,6 @@ class InstallableFragment : Fragment() {
                 InstallableActions.processFirmware(
                     activity = requireActivity(),
                     fragmentManager = parentFragmentManager,
-                    homeViewModel = homeViewModel,
                     result = result
                 )
             }

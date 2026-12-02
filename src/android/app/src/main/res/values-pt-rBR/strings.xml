@@ -220,7 +220,7 @@
     <string name="update_install_failed">Falha ao instalar atualização: %1$s</string>
     <string name="home_search">Pesquisar</string>
     <string name="home_settings">Configurações</string>
-    <string name="empty_gamelist">Nenhum jogo foi encontrado ou nenhuma pasta de jogos foi definida.</string>
+    <string name="empty_gamelist">Abra um jogo, escolha uma pasta ou experimente Homebrew.</string>
     <string name="manage_game_folders">Gerenciar pastas de jogos</string>
     <string name="select_games_folder_description">Permite ao Switch2Mobile preencher a lista de jogos</string>
     <string name="add_games_warning">Pular a seleção da pasta de jogos\?</string>

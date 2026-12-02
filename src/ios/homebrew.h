@@ -5,5 +5,6 @@
 
 #import <Foundation/Foundation.h>
 
-// The caller owns the temporary directory and removes it when the session ends.
-NSURL* CopyHomebrew(NSURL* source, NSURL* directory, NSError** error);
+// A valid local URL remains readable only for the duration of the coordinated callback.
+BOOL ReadHomebrew(NSURL* source, NSError** error,
+                  BOOL (^accessor)(NSURL* readable, uint64_t fileSize, NSError** operationError));

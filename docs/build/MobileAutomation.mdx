@@ -18,9 +18,41 @@ Exit code 0 means every inspected library passed. Code 1 indicates a failed chec
 
 For a distribution build, check the APK signature, whole-archive alignment and GNU RELRO layout separately. Then test on a 16 KiB Android runtime. See the [Android build instructions](./Android) and [Android page-size guide](https://developer.android.com/guide/practices/page-sizes).
 
+## Install an Apple preview
+
+With an iPhone or iPad simulator running, the installer opens the preview archive, checks the bundle and launches it. To exercise local failure cases without invoking Xcode, run the installer tests.
+
+```sh
+python3 -I tools/mobile/install_apple.py /path/to/Switch2Mobile-Apple-Simulator.zip
+python3 -I tools/mobile/test_install_apple.py
+```
+
 ## Replay one fixture on both platforms
 
-1. On Android, install the APK and grant the app access to the fixture's folder. Open the fixture from the library. To measure guest CPU output independently of graphics, use the null renderer described in the [Android build instructions](./Android).
+1. On Android, install the APK and choose **Games → Open file** to run the fixture in place. To measure guest CPU output independently of graphics, use the null renderer described in the [Android build instructions](./Android).
 2. For iOS Simulator, use the [Simulator replay commands](./iOS#replay-in-simulator). They exercise the import and guest-start path with a file in the app's Documents directory.
 3. Compare the guest's expected result with the output from each run. For a fixture built to exit, check its normal exit separately. Record a missing result or timeout as a failed run and stop the session.
 4. Record rendering, audio and input on each physical device when those behaviors are in scope. Identify Simulator and emulator results separately from hardware results.
+
+## Check a large local NRO
+
+Use the CC0 CPU smoke as a base. Its sparse variant keeps the executable at 12 KiB and puts the control metadata (NACP) at byte offset `0x100004000`.
+
+```sh
+fixture_dir=$(mktemp -d)
+python3 -I examples/mobile-smoke/build_large.py "$fixture_dir/mobile-smoke-large.nro"
+```
+
+The logical file size is 4,295,000,064 bytes. Generate the fixture directly onto a volume that supports sparse files to avoid copying the gap. For Android, push only the written blocks and create the gap in the test device's Documents folder.
+
+```sh
+head -c 16384 "$fixture_dir/mobile-smoke-large.nro" > "$fixture_dir/large-head.bin"
+tail -c 16384 "$fixture_dir/mobile-smoke-large.nro" > "$fixture_dir/large-nacp.bin"
+adb push "$fixture_dir/large-head.bin" /data/local/tmp/large-head.bin
+adb push "$fixture_dir/large-nacp.bin" /data/local/tmp/large-nacp.bin
+adb shell 'mkdir -p /sdcard/Documents/Switch2Mobile-test && cp /data/local/tmp/large-head.bin /sdcard/Documents/Switch2Mobile-test/mobile-smoke-large.nro && dd if=/data/local/tmp/large-nacp.bin of=/sdcard/Documents/Switch2Mobile-test/mobile-smoke-large.nro bs=4096 seek=1048580 conv=notrunc'
+```
+
+Open the file from the test folder. The loader should log `Loading Switch2Mobile Large CPU Smoke (0532534D4F4B4C00)`. This title confirms the high-offset metadata read. Check `SWITCH2MOBILE_GUEST_OK` and the process exit to verify the executable separately.
+
+The NRO header declares the executable size separately from appended assets. The loader stages the executable for the guest and reads appended assets through the VFS. Record the storage provider and process memory measurement with the replay result, since the provider can affect copy behavior.

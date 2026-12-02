@@ -1,12 +1,12 @@
 # iOS developer preview
 
-Switch2Mobile uses a UIKit frontend and the existing C++ emulation core. The file picker opens unencrypted `.nro` homebrew. It stages one file in the app sandbox for each session. The maximum supported file size is 256 MiB.
+Switch2Mobile uses a UIKit frontend and the existing C++ emulation core. At first launch, **Homebrew Library**, **Open Homebrew** and **Run CPU Check** are available immediately. The app creates its own folders. The CPU check uses a bundled CC0 diagnostic and works offline on hosts that permit guest execution. Its guest writes `SWITCH2MOBILE_GUEST_OK` and exits without drawing a scene.
 
 The iPhone and iPad target uses [MoltenVK](https://github.com/KhronosGroup/MoltenVK/releases/tag/v1.4.2) for Vulkan on Metal. The Simulator target uses the core's null renderer. Simulator checks can cover importing files, running guest code and stopping a session when executable memory is available.
 
 The app assigns an available SDL gamepad to player one. On disconnect it checks for another controller. Stop the active session before opening a second file from Files.
 
-The CPU uses Dynarmic and guest page tables on hosts with 16 KB pages.
+The CPU uses Dynarmic and guest page tables on hosts with 16 KB pages. Before each launch, the app reads `os_proc_available_memory()`. When the process has under 2 GiB of reported headroom, the app temporarily reduces the default internal render scale from 1× to 0.75×. A zero reading also selects the reduced scale. This threshold is a conservative app default. The host still controls its memory limit. The Simulator uses the null renderer, so only a physical device can validate Metal performance.
 
 ## Build
 
@@ -40,21 +40,21 @@ Keep the build and dependency paths free of spaces for OpenSSL's build scripts. 
 2. Select a game to read its compatibility, license and download address. Tap **Download** to save it.
 3. Return to **Homebrew Library** and tap its entry under **Saved on this device** to start the session.
 
-Use **Import NRO from Files** or **Download NRO from URL** to save a single game. The app checks the NRO header, declared image size and 256 MiB limit. Catalog downloads also check SHA-256 when the entry supplies a checksum. Identical files share one saved copy.
+Use **Import NRO from Files** or **Download NRO from URL** to save a single game. Saving checks the NRO header and available disk space, then streams up to 1 MiB per block while calculating the SHA-256 digest. Local saves support files larger than 4 GiB when storage permits. Remote NRO downloads have a 256 MiB limit. Catalog downloads also check SHA-256 when the entry supplies a checksum. Identical files share one saved copy.
 
 Use **Import catalog from Files** to save a local JSON snapshot or **Add catalog URL** to save a remote catalog. Each source uses the [catalog format](https://github.com/omarcosdecastro/Switch2Mobile/blob/mobile/library/README.md). Feed limits are 256 KiB and 200 games. Downloads and redirects require HTTPS. The library keeps saved games and successful catalog imports in Application Support across launches. Swipe left on a saved game or custom catalog, select **Delete**, then confirm **Remove**. Removing a library copy preserves the original Files document.
 
 ## Run a file directly
 
 1. Open **Switch2Mobile** and select **Open Homebrew**.
-2. Choose an original or authorized `.nro` file in Files.
+2. Choose an original or authorized `.nro` file in Files. The app checks the header and keeps the security-scoped file coordinated throughout the session. It reads local files in place, including previously saved library entries. A cloud provider may first need to download the file to its own storage.
 3. Select **Stop** to end the session. The app pauses emulation when it leaves the foreground.
 
 The app checks whether the host allows Dynarmic's executable-memory allocation before it starts the guest. A denied allocation produces an error in the app. Device development signing, rendering across iPhone models, game compatibility and App Store distribution require separate verification. [Apple JIT documentation](https://developer.apple.com/documentation/apple-silicon/porting-just-in-time-compilers-to-apple-silicon) · [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/).
 
 ### Replay in Simulator
 
-With a Simulator booted, copy your homebrew fixture into the app's Documents folder. The Simulator-only launch argument opens the file through the same import and emulation path as the file picker.
+With a Simulator booted, copy your homebrew fixture into the app's Documents folder. The Simulator-only launch argument opens the file through the same coordinated reading and emulation path as the file picker.
 
 ```sh
 bundle=io.github.omarcosdecastro.eglantine

@@ -22,12 +22,15 @@
 #include "common/swap.h"
 #include "core/core.h"
 #include "core/file_sys/control_metadata.h"
+#include "core/file_sys/program_metadata.h"
 #include "core/file_sys/romfs_factory.h"
 #include "core/file_sys/vfs/vfs_offset.h"
 #include "core/hle/kernel/code_set.h"
+#include "core/hle/kernel/k_memory_manager.h"
 #include "core/hle/kernel/k_page_table.h"
 #include "core/hle/kernel/k_process.h"
 #include "core/hle/kernel/k_thread.h"
+#include "core/hle/kernel/kernel.h"
 #include "core/hle/service/filesystem/filesystem.h"
 #include "core/loader/nro.h"
 #include "core/memory.h"
@@ -91,7 +94,8 @@ static bool FitsWithin(u64 offset, u64 size, u64 limit) {
 
 AppLoader_NRO::AppLoader_NRO(FileSys::VirtualFile file_) : AppLoader(std::move(file_)) {
     NroHeader nro_header{};
-    if (file->ReadObject(&nro_header) != sizeof(NroHeader)) {
+    if (file->ReadObject(&nro_header) != sizeof(NroHeader) ||
+        nro_header.magic != Common::MakeMagic('N', 'R', 'O', '0')) {
         return;
     }
 
@@ -130,7 +134,8 @@ AppLoader_NRO::AppLoader_NRO(FileSys::VirtualFile file_) : AppLoader(std::move(f
         }
 
         if (has_asset(asset_header.icon) && asset_header.icon.size <= 1024 * 1024) {
-            icon_data = file->ReadBytes(asset_header.icon.size, offset + asset_header.icon.offset);
+            icon = std::make_shared<FileSys::OffsetVfsFile>(
+                file, asset_header.icon.size, offset + asset_header.icon.offset, "icon");
         }
     }
 }
@@ -138,7 +143,6 @@ AppLoader_NRO::AppLoader_NRO(FileSys::VirtualFile file_) : AppLoader(std::move(f
 AppLoader_NRO::~AppLoader_NRO() = default;
 
 FileType AppLoader_NRO::IdentifyType(const FileSys::VirtualFile& nro_file) {
-    // Read NSO header
     NroHeader nro_header{};
     if (sizeof(NroHeader) != nro_file->ReadObject(&nro_header)) {
         return FileType::Error;
@@ -150,7 +154,6 @@ FileType AppLoader_NRO::IdentifyType(const FileSys::VirtualFile& nro_file) {
 }
 
 bool AppLoader_NRO::IsHomebrew() {
-    // Read NSO header
     NroHeader nro_header{};
     if (sizeof(NroHeader) != file->ReadObject(&nro_header)) {
         return false;
@@ -159,26 +162,21 @@ bool AppLoader_NRO::IsHomebrew() {
            nro_header.magic_ext2 == Common::MakeMagic('B', 'R', 'E', 'W');
 }
 
-static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
-                        std::vector<u8> program_image) {
-    if (program_image.size() < sizeof(NroHeader)) {
-        return false;
-    }
-
-    // Read NSO header
+static bool LoadNro(Core::System& system, Kernel::KProcess& process,
+                    const FileSys::VfsFile& nro_file) {
     NroHeader nro_header{};
-    std::memcpy(&nro_header, program_image.data(), sizeof(NroHeader));
-    if (nro_header.magic != Common::MakeMagic('N', 'R', 'O', '0')) {
+    if (nro_file.ReadObject(&nro_header) != sizeof(NroHeader) ||
+        nro_header.magic != Common::MakeMagic('N', 'R', 'O', '0')) {
         return false;
     }
 
-    const u64 file_size = nro_header.file_size;
-    if (file_size < sizeof(NroHeader) || file_size != program_image.size()) {
+    const u64 program_size = nro_header.file_size;
+    if (program_size < sizeof(NroHeader) || program_size > nro_file.GetSize()) {
         return false;
     }
     constexpr u64 page_size = Core::Memory::YUZU_PAGESIZE;
-    const u64 aligned_file_size = Common::AlignUp(file_size, page_size);
-    if (aligned_file_size > std::numeric_limits<u32>::max()) {
+    const u64 aligned_program_size = Common::AlignUp(program_size, page_size);
+    if (aligned_program_size > std::numeric_limits<u32>::max()) {
         return false;
     }
 
@@ -189,8 +187,8 @@ static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
         const u64 size = nro_header.segments[i].size;
         const u64 aligned_size = Common::AlignUp(size, page_size);
         if (offset % page_size != 0 || offset < previous_segment_end ||
-            !FitsWithin(offset, size, file_size) ||
-            !FitsWithin(offset, aligned_size, aligned_file_size)) {
+            !FitsWithin(offset, size, program_size) ||
+            !FitsWithin(offset, aligned_size, aligned_program_size)) {
             return false;
         }
         codeset.segments[i].addr = offset;
@@ -202,11 +200,10 @@ static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
     u64 bss_bytes = nro_header.bss_size;
     if (nro_header.module_header_offset != 0) {
         ModHeader mod_header{};
-        if (!FitsWithin(nro_header.module_header_offset, sizeof(ModHeader), file_size)) {
+        if (!FitsWithin(nro_header.module_header_offset, sizeof(ModHeader), program_size) ||
+            nro_file.ReadObject(&mod_header, nro_header.module_header_offset) != sizeof(ModHeader)) {
             return false;
         }
-        std::memcpy(&mod_header, program_image.data() + nro_header.module_header_offset,
-                    sizeof(ModHeader));
         if (mod_header.magic == Common::MakeMagic('M', 'O', 'D', '0')) {
             if (mod_header.bss_end_offset < mod_header.bss_start_offset) {
                 return false;
@@ -215,11 +212,10 @@ static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
         }
     }
     const u64 bss_size = Common::AlignUp(bss_bytes, page_size);
-    if (!FitsWithin(aligned_file_size, bss_size, std::numeric_limits<u32>::max())) {
+    if (!FitsWithin(aligned_program_size, bss_size, std::numeric_limits<u32>::max())) {
         return false;
     }
 
-    program_image.resize(aligned_file_size + bss_size);
     codeset.DataSegment().size += static_cast<u32>(bss_size);
 
     struct ConfigEntry {
@@ -232,15 +228,47 @@ static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
     constexpr u32 kSvcExitProcessInstruction = 0xD40000E1;
     constexpr size_t kNumEntries = 4; // MainThreadHandle, AppletType, Argv, EndOfList
     constexpr size_t kConfigTableSize = kNumEntries * sizeof(ConfigEntry);
+    size_t image_size = aligned_program_size + bss_size;
     std::string argv_string;
     size_t args_offset_in_image = 0;
-    std::optional<size_t> exit_process_offset_in_image;
     const auto& program_args = Settings::values.program_args.GetValue();
     if (!program_args.empty()) {
         argv_string = "homebrew ";
         argv_string += program_args;
         argv_string.push_back('\0');
 
+        const size_t entries_and_argv =
+            Common::AlignUp(kConfigTableSize + argv_string.size(), Core::Memory::YUZU_PAGESIZE);
+        if (!FitsWithin(image_size, entries_and_argv, std::numeric_limits<u32>::max())) {
+            return false;
+        }
+
+        args_offset_in_image = image_size;
+        codeset.DataSegment().size += static_cast<u32>(entries_and_argv);
+        image_size += entries_and_argv;
+    }
+
+    const auto metadata = FileSys::ProgramMetadata::GetDefault();
+    const auto pool = static_cast<Kernel::KMemoryManager::Pool>(metadata.GetPoolPartition());
+    const size_t guest_memory_available = system.Kernel().MemoryManager().GetFreeSize(pool);
+    if (image_size > guest_memory_available) {
+        LOG_ERROR(Loader, "NRO image needs {} bytes of guest memory, with {} bytes available",
+                  image_size, guest_memory_available);
+        return false;
+    }
+
+    // Stage only the executable and its zero-filled pages. Assets stay in the VFS.
+    std::vector<u8> program_image(image_size);
+    std::memcpy(program_image.data(), &nro_header, sizeof(NroHeader));
+    const size_t remaining_program_size = program_size - sizeof(NroHeader);
+    if (remaining_program_size != 0 &&
+        nro_file.Read(program_image.data() + sizeof(NroHeader), remaining_program_size,
+                      sizeof(NroHeader)) != remaining_program_size) {
+        return false;
+    }
+
+    std::optional<size_t> exit_process_offset_in_image;
+    if (!argv_string.empty()) {
         const auto& code = codeset.CodeSegment();
         const size_t code_end = (std::min)(program_image.size(), code.offset + code.size);
         for (size_t offset = code.offset; offset + sizeof(u32) <= code_end; offset += sizeof(u32)) {
@@ -255,18 +283,7 @@ static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
             LOG_WARNING(Loader,
                         "Unable to find svcExitProcess in NRO; returning from main may fault");
         }
-
-        const size_t entries_and_argv =
-            Common::AlignUp(kConfigTableSize + argv_string.size(), Core::Memory::YUZU_PAGESIZE);
-        if (!FitsWithin(program_image.size(), entries_and_argv, std::numeric_limits<u32>::max())) {
-            return false;
-        }
-
-        args_offset_in_image = program_image.size();
-        codeset.DataSegment().size += static_cast<u32>(entries_and_argv);
-        program_image.resize(args_offset_in_image + entries_and_argv);
     }
-    size_t image_size = program_image.size();
 
 #ifdef HAS_NCE
     const auto& code = codeset.CodeSegment();
@@ -310,7 +327,7 @@ static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
 
     // Setup the process code layout
     if (process
-            .LoadFromMetadata(system.Kernel(), FileSys::ProgramMetadata::GetDefault(), image_size, fastmem_base, aslr_offset)
+            .LoadFromMetadata(system.Kernel(), metadata, image_size, fastmem_base, aslr_offset)
             .IsError()) {
         return false;
     }
@@ -357,17 +374,6 @@ static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
     return true;
 }
 
-bool AppLoader_NRO::LoadNro(Core::System& system, Kernel::KProcess& process,
-                            const FileSys::VfsFile& nro_file) {
-    NroHeader header{};
-    if (nro_file.ReadObject(&header) != sizeof(NroHeader) ||
-        header.magic != Common::MakeMagic('N', 'R', 'O', '0') ||
-        header.file_size < sizeof(NroHeader) || header.file_size > nro_file.GetSize()) {
-        return false;
-    }
-    return LoadNroImpl(system, process, nro_file.ReadBytes(header.file_size));
-}
-
 AppLoader_NRO::LoadResult AppLoader_NRO::Load(Kernel::KProcess& process, Core::System& system) {
     if (is_loaded) {
         return {ResultStatus::ErrorAlreadyLoaded, {}};
@@ -390,11 +396,15 @@ AppLoader_NRO::LoadResult AppLoader_NRO::Load(Kernel::KProcess& process, Core::S
 }
 
 ResultStatus AppLoader_NRO::ReadIcon(std::vector<u8>& buffer) {
-    if (icon_data.empty()) {
+    if (!icon) {
         return ResultStatus::ErrorNoIcon;
     }
 
-    buffer = icon_data;
+    auto data = icon->ReadAllBytes();
+    if (data.empty()) {
+        return ResultStatus::ErrorNoIcon;
+    }
+    buffer = std::move(data);
     return ResultStatus::Success;
 }
 

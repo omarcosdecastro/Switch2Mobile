@@ -108,6 +108,7 @@
             style="@style/EdenCard"
             android:layout_width="42dp"
             android:layout_height="42dp"
+            android:contentDescription="@string/game_change_view"
             android:background="@android:color/transparent"
             app:cardCornerRadius="21dp"
             app:cardBackgroundColor="@android:color/transparent"
@@ -137,6 +138,7 @@
             style="@style/EdenCard"
             android:layout_width="42dp"
             android:layout_height="42dp"
+            android:contentDescription="@string/game_sort"
             android:background="@android:color/transparent"
             app:cardCornerRadius="21dp"
             app:cardBackgroundColor="@android:color/transparent"
@@ -166,6 +168,7 @@
             style="@style/EdenCard"
             android:layout_width="42dp"
             android:layout_height="42dp"
+            android:contentDescription="@string/home_settings"
             android:background="@android:color/transparent"
             app:cardCornerRadius="21dp"
             app:cardBackgroundColor="@android:color/transparent"
@@ -197,6 +200,13 @@
         app:icon="@drawable/ic_cartridge_outline"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/header" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/open_game_file" style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="@string/game_open_file" app:icon="@drawable/ic_folder_open"
+        app:layout_constraintStart_toEndOf="@id/homebrew"
+        app:layout_constraintBaseline_toBaselineOf="@id/homebrew" />
 
     <org.yuzu.yuzu_emu.ui.MidScreenSwipeRefreshLayout
         android:id="@+id/swipe_refresh"

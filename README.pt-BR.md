@@ -1,13 +1,13 @@
-<!-- repokeel:translation lang=pt-BR source=README.md source-sha256=6daee27f8589be8fb6f9476be3fdb6764f0de2d25c6a0df218930defb1124782 -->
+<!-- repokeel:translation lang=pt-BR source=README.md source-sha256=d56a68ff3392fe02b4b1c34449f032a9dee954ee149bec5d800b1c74cf0adaaf -->
 ![Marca Switch2Mobile com símbolo original e um controle portátil](assets/mobile/switch2mobile.jpg)
 
 # Switch2Mobile
 
-## [⬇ Baixar o APK para Android](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.1/Switch2Mobile-Android-arm64.apk)
+## [⬇ Baixar o APK para Android](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.2/Switch2Mobile-Android-arm64.apk)
 
 **Android 13 ou superior · ARM64 · versão de teste com assinatura de debug**
 
-Abra o APK no aparelho para instalar o Switch2Mobile. [QR code para o celular](./assets/mobile/android-download-qr.png) · [Notas da versão e SHA-256](https://github.com/omarcosdecastro/Switch2Mobile/releases/tag/v0.1.0-preview.1) · [English](README.md)
+Baixe o APK, toque em **Instalar** e abra o Switch2Mobile. O app cria suas pastas e abre **Jogos**. [Android 10–12](./docs/user/MobileInstall.mdx#android-10-to-12) · [iPhone e iPad](./docs/user/MobileInstall.mdx#iphone-and-ipad) · [QR code](./assets/mobile/android-download-qr.png) · [English](README.md)
 
 Escolha um jogo no [catálogo de homebrew](./library/README.md) ou importe seu próprio arquivo. O Android usa Vulkan. No iOS, o app usa UIKit e permite acompanhar a execução pelo log no Simulator.
 
@@ -19,9 +19,9 @@ Você também pode importar um NRO local, colar o link HTTPS de um arquivo ou ad
 
 ## Primeiro teste
 
-1. Instale o [APK Android](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.1/Switch2Mobile-Android-arm64.apk) ou compile o app iOS em um Mac com Apple silicon. [Android](./docs/build/Android.mdx) · [iOS](./docs/build/iOS.mdx)
-2. Prepare o pequeno programa de teste do repositório. Ele aparece como **Switch2Mobile CPU Smoke** na biblioteca, escreve `SWITCH2MOBILE_GUEST_OK` no log e encerra. [Exemplo e resultado esperado](./examples/mobile-smoke/README.md)
-3. No Android, coloque o arquivo `.nro` em uma pasta, conceda acesso pelo seletor do sistema e toque no título. No iOS, toque em **Open Homebrew** e selecione o arquivo em Arquivos.
+**Já tem um arquivo?** Use **Jogos → Abrir arquivo** no Android ou **Open Homebrew** no iPhone e iPad. Você pode abrir um arquivo local grande onde ele está salvo. [Formatos e requisitos](./docs/user/MobileInstall.mdx)
+
+**Quer testar antes?** Use **Homebrew → Executar teste de CPU offline** no Android ou **Run CPU Check** no iPhone e iPad. Para testar gráficos e controles no Android, escolha **2048** no catálogo.
 
 | Plataforma | Estado |
 | --- | --- |
@@ -29,7 +29,7 @@ Você também pode importar um NRO local, colar o link HTTPS de um arquivo ou ad
 | iOS Simulator em Apple silicon | Os quatro casos produziram os mesmos resultados. O renderizador nulo permite testar a CPU e consultar os logs. |
 | iPhone e iPad, iOS 17 ou superior | O build ARM64 inclui MoltenVK. A instalação requer assinatura de desenvolvimento. A execução depende de permissão para memória executável. |
 
-Os [resultados dos quatro casos](./docs/mobile-checks.json) incluem o hash de cada arquivo e os valores calculados pelo programa. A renderização em aparelho físico, o desempenho e a compatibilidade com jogos comerciais ainda precisam de testes. O importador do iOS aceita homebrew sem criptografia de até 256 MiB.
+Os [resultados dos quatro casos](./docs/mobile-checks.json) incluem o hash de cada arquivo e os valores calculados pelo programa. A renderização em aparelho físico, o desempenho e a compatibilidade com jogos comerciais ainda precisam de testes.
 
 | Catálogo no Android | Catálogo no iOS Simulator |
 | --- | --- |

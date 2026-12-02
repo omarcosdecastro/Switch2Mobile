@@ -5,6 +5,8 @@
 #import "ios/homebrew.h"
 #import <CommonCrypto/CommonDigest.h>
 
+#include <algorithm>
+
 NSString* const BuiltInCatalogURL =
     @"https://raw.githubusercontent.com/omarcosdecastro/Switch2Mobile/mobile/library/catalog.json";
 
@@ -158,12 +160,64 @@ NSDictionary* StoreSource(NSString* title, NSString* address, NSArray* games, NS
 BOOL RemoveLibraryRecord(NSDictionary* record, BOOL game, NSError** error) {
     NSURL* item = record[@"storageURL"];
     NSURL* folder = LibraryFolder(game ? @"Games" : @"Sources");
-    if (!item.isFileURL || ![item.URLByDeletingLastPathComponent.path isEqual:folder.path] ||
+    NSURL* parent = item.URLByDeletingLastPathComponent.URLByResolvingSymlinksInPath;
+    if (!item.isFileURL || ![parent.path isEqual:folder.URLByResolvingSymlinksInPath.path] ||
         (!game && [record[@"address"] isEqual:BuiltInCatalogURL])) {
         *error = LibraryError(@"This library item cannot be removed.");
         return NO;
     }
     return [NSFileManager.defaultManager removeItemAtURL:item error:error];
+}
+
+static NSString* CopyAndHash(NSURL* source, uint64_t size, NSURL* stage, NSError** error) {
+    NSNumber* capacity = nil;
+    if (![stage getResourceValue:&capacity forKey:NSURLVolumeAvailableCapacityKey error:error]) {
+        return nil;
+    }
+    if (!capacity || capacity.longLongValue < 0 || capacity.unsignedLongLongValue < size) {
+        *error = LibraryError(@"Not enough space to save this game. Use Open Homebrew to run it from Files.");
+        return nil;
+    }
+    NSFileHandle* input = [NSFileHandle fileHandleForReadingFromURL:source error:error];
+    NSURL* target = [stage URLByAppendingPathComponent:@"homebrew.nro"];
+    if (!input || ![[NSData data] writeToURL:target options:NSDataWritingWithoutOverwriting error:error]) {
+        return nil;
+    }
+    NSFileHandle* output = [NSFileHandle fileHandleForWritingToURL:target error:error];
+    if (!output) {
+        return nil;
+    }
+    CC_SHA256_CTX state;
+    CC_SHA256_Init(&state);
+    uint64_t remaining = size;
+    while (remaining > 0) {
+        @autoreleasepool {
+            const auto length = std::min<uint64_t>(remaining, 1024 * 1024);
+            NSData* chunk = [input readDataUpToLength:length error:error];
+            if (!chunk.length) {
+                if (!*error) {
+                    *error = LibraryError(@"The selected file ended before the expected size.");
+                }
+                break;
+            }
+            if (![output writeData:chunk error:error]) {
+                break;
+            }
+            CC_SHA256_Update(&state, chunk.bytes, static_cast<CC_LONG>(chunk.length));
+            remaining -= chunk.length;
+        }
+    }
+    [input closeAndReturnError:nullptr];
+    NSError* closeError = nil;
+    if (![output closeAndReturnError:&closeError] && !*error) {
+        *error = closeError;
+    }
+    if (remaining || *error) {
+        return nil;
+    }
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256_Final(digest, &state);
+    return HexDigest(digest);
 }
 
 BOOL StoreGame(NSURL* url, NSString* title, NSString* checksum, NSError** error) {
@@ -173,34 +227,22 @@ BOOL StoreGame(NSURL* url, NSString* title, NSString* checksum, NSError** error)
     if (![files createDirectoryAtURL:stage withIntermediateDirectories:YES attributes:nil error:error]) {
         return NO;
     }
-    NSURL* file = CopyHomebrew(url, stage, error);
-    NSFileHandle* handle = file ? [NSFileHandle fileHandleForReadingFromURL:file error:error] : nil;
-    CC_SHA256_CTX state;
-    CC_SHA256_Init(&state);
-    while (handle) {
-        @autoreleasepool {
-            NSData* data = [handle readDataUpToLength:64 * 1024 error:error];
-            if (!data.length) {
-                break;
-            }
-            CC_SHA256_Update(&state, data.bytes, static_cast<CC_LONG>(data.length));
-        }
-    }
-    [handle closeAndReturnError:nullptr];
-    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
-    CC_SHA256_Final(digest, &state);
-    NSString* hash = HexDigest(digest);
-    if (handle && !*error && checksum && ![hash isEqual:checksum.lowercaseString]) {
+    __block NSString* hash = nil;
+    BOOL saved = ReadHomebrew(url, error, ^BOOL(NSURL* readable, uint64_t size, NSError** readError) {
+        hash = CopyAndHash(readable, size, stage, readError);
+        return hash != nil;
+    });
+    if (saved && checksum && ![hash isEqual:checksum.lowercaseString]) {
         *error = LibraryError(@"The SHA-256 checksum does not match this game.");
+        saved = NO;
     }
-    NSURL* target = [folder URLByAppendingPathComponent:hash];
-    BOOL saved = handle && !*error;
+    NSURL* target = saved ? [folder URLByAppendingPathComponent:hash] : nil;
     if (saved && ![files fileExistsAtPath:target.path]) {
         NSDictionary* metadata = @{@"title":title, @"sha256":hash};
         saved = [metadata writeToURL:[stage URLByAppendingPathComponent:@"game.plist"] error:error] &&
                 [files moveItemAtURL:stage toURL:target error:error];
     }
-    if (!saved && (*error).code == NSFileWriteFileExistsError && [files fileExistsAtPath:target.path]) {
+    if (target && !saved && (*error).code == NSFileWriteFileExistsError && [files fileExistsAtPath:target.path]) {
         *error = nil;
         saved = YES;
     }

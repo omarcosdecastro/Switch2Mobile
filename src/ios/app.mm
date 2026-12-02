@@ -102,9 +102,11 @@ InputCommon::InputSubsystem& Inputs() {
     UIButton* _openButton;
     UIButton* _stopButton;
     UIButton* _libraryButton;
+    UIButton* _checkButton;
     GameSurface* _surface;
     CADisplayLink* _inputTimer;
     BOOL _paused;
+    BOOL _runningCheck;
     IOS::ControllerMapping _mapping;
 }
 
@@ -114,7 +116,7 @@ InputCommon::InputSubsystem& Inputs() {
     self.view.backgroundColor = UIColor.systemBackgroundColor;
 
     _status = [[UILabel alloc] init];
-    _status.text = NSLocalizedString(@"Open a homebrew file from Files.", nil);
+    _status.text = NSLocalizedString(@"Choose a game from the library, open an NRO from Files, or run the bundled CPU check.", nil);
     _status.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
     _status.adjustsFontForContentSizeCategory = YES;
     _status.numberOfLines = 0;
@@ -132,6 +134,12 @@ InputCommon::InputSubsystem& Inputs() {
     _libraryButton.accessibilityIdentifier = @"homebrew-library";
     [_libraryButton addTarget:self action:@selector(showLibrary) forControlEvents:UIControlEventTouchUpInside];
 
+    UIButtonConfiguration* check = [UIButtonConfiguration plainButtonConfiguration];
+    check.title = NSLocalizedString(@"Run CPU Check", nil);
+    _checkButton = [UIButton buttonWithConfiguration:check primaryAction:nil];
+    _checkButton.accessibilityIdentifier = @"run-cpu-check";
+    [_checkButton addTarget:self action:@selector(runCPUCheck) forControlEvents:UIControlEventTouchUpInside];
+
     UIButtonConfiguration* stop = [UIButtonConfiguration borderedButtonConfiguration];
     stop.title = NSLocalizedString(@"Stop", nil);
     _stopButton = [UIButton buttonWithConfiguration:stop primaryAction:nil];
@@ -146,7 +154,7 @@ InputCommon::InputSubsystem& Inputs() {
     CAMetalLayer* layer = (CAMetalLayer*)_surface.layer;
     layer.drawableSize = CGSizeMake(1280, 720);
 
-    UIStackView* controls = [[UIStackView alloc] initWithArrangedSubviews:@[_status, _openButton, _libraryButton, _stopButton]];
+    UIStackView* controls = [[UIStackView alloc] initWithArrangedSubviews:@[_status, _libraryButton, _openButton, _checkButton, _stopButton]];
     controls.axis = UILayoutConstraintAxisVertical;
     controls.spacing = 12;
     controls.translatesAutoresizingMaskIntoConstraints = NO;
@@ -169,6 +177,11 @@ InputCommon::InputSubsystem& Inputs() {
         [_surface.widthAnchor constraintEqualToAnchor:_surface.heightAnchor multiplier:16.0 / 9.0],
         surfaceWidth,
     ]];
+}
+
+- (void)runCPUCheck {
+    _runningCheck = YES;
+    [self openHomebrew:[NSBundle.mainBundle URLForResource:@"mobile-smoke" withExtension:@"nro"]];
 }
 
 - (void)showLibrary {
@@ -213,6 +226,7 @@ InputCommon::InputSubsystem& Inputs() {
     session->SetPaused(_paused);
     _openButton.hidden = YES;
     _libraryButton.hidden = YES;
+    _checkButton.hidden = YES;
     _stopButton.hidden = NO;
     _stopButton.enabled = YES;
     _status.text = NSLocalizedString(@"Opening homebrew…", nil);
@@ -225,18 +239,16 @@ InputCommon::InputSubsystem& Inputs() {
     __weak HomebrewController* owner = self;
     dispatch_async(EmulationQueue(), ^{
         @autoreleasepool {
-            NSFileManager* files = NSFileManager.defaultManager;
-            NSURL* directory = [files.temporaryDirectory URLByAppendingPathComponent:
-                NSUUID.UUID.UUIDString isDirectory:YES];
+            __block NSString* status = nil;
             NSError* error = nil;
-            const BOOL created = [files createDirectoryAtURL:directory withIntermediateDirectories:NO
-                                                   attributes:nil error:&error];
-            NSURL* game = created ? CopyHomebrew(url, directory, &error) : nil;
-            NSString* status = game ? session->Run(game, layer, ^{
-                dispatch_async(dispatch_get_main_queue(), ^{ [owner sessionStarted]; });
-            }) : error.localizedDescription;
-            if (created) {
-                [files removeItemAtURL:directory error:nullptr];
+            if (!ReadHomebrew(url, &error, ^BOOL(NSURL* readable, uint64_t size, NSError**) {
+                LOG_INFO(Frontend, "Opening iOS NRO in place ({} bytes)", size);
+                status = session->Run(readable, layer, ^{
+                    dispatch_async(dispatch_get_main_queue(), ^{ [owner sessionStarted]; });
+                });
+                return YES;
+            })) {
+                status = error.localizedDescription;
             }
             dispatch_async(dispatch_get_main_queue(), ^{ [owner sessionEnded:status]; });
         }
@@ -266,6 +278,11 @@ InputCommon::InputSubsystem& Inputs() {
     _stopButton.hidden = YES;
     _openButton.hidden = NO;
     _libraryButton.hidden = NO;
+    _checkButton.hidden = NO;
+    if (_runningCheck && _stopButton.enabled && [status isEqual:NSLocalizedString(@"Session ended.", nil)]) {
+        status = NSLocalizedString(@"CPU check completed.", nil);
+    }
+    _runningCheck = NO;
     _status.text = status ?: NSLocalizedString(@"Could not open homebrew.", nil);
     UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, _status.text);
 }

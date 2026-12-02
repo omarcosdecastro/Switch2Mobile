@@ -7,6 +7,11 @@ else()
     set(EGLANTINE_IOS_PLATFORM iPhoneOS)
 endif()
 
+set(ios_resources
+    ${PROJECT_SOURCE_DIR}/library/catalog.json
+    ${PROJECT_SOURCE_DIR}/examples/mobile-smoke/mobile-smoke.nro
+    PrivacyInfo.xcprivacy
+)
 add_executable(eglantine-ios MACOSX_BUNDLE
     app.mm
     controller.cpp
@@ -14,10 +19,10 @@ add_executable(eglantine-ios MACOSX_BUNDLE
     library.mm
     library_transfer.mm
     library_controller.mm
-    ${PROJECT_SOURCE_DIR}/library/catalog.json
+    ${ios_resources}
     session.mm
 )
-set_source_files_properties(${PROJECT_SOURCE_DIR}/library/catalog.json PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+set_source_files_properties(${ios_resources} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 string(TOLOWER "${EGLANTINE_IOS_PLATFORM}" icon_platform)
 set(icon_dir "${CMAKE_CURRENT_BINARY_DIR}/AppIcons")
 set(icon_resources
@@ -45,7 +50,7 @@ set_target_properties(eglantine-ios PROPERTIES
     OBJCXX_STANDARD_REQUIRED ON
     MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.omarcosdecastro.eglantine"
     MACOSX_BUNDLE_BUNDLE_NAME "Switch2Mobile"
-    MACOSX_BUNDLE_BUNDLE_VERSION "1"
+    MACOSX_BUNDLE_BUNDLE_VERSION "2"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "0.1.0"
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Info.plist.in"
     XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"

@@ -13,6 +13,12 @@
 @end
 
 @implementation LibraryTransfer
+- (NSError*)sizeError {
+    return LibraryError(self.limit == HomebrewByteLimit
+        ? @"This download exceeds 256 MiB. Choose Open Homebrew to open a local copy from Files."
+        : @"This catalog exceeds 256 KiB.");
+}
+
 - (void)URLSession:(NSURLSession*)session task:(NSURLSessionTask*)task
     willPerformHTTPRedirection:(NSHTTPURLResponse*)response newRequest:(NSURLRequest*)request
     completionHandler:(void (^)(NSURLRequest*))completionHandler {
@@ -31,7 +37,7 @@
     if (!http || http.statusCode != 200 || !LibraryHTTPS(response.URL.absoluteString)) {
         self.failure = self.failure ?: LibraryError([NSString stringWithFormat:@"The server returned HTTP %ld.", (long)http.statusCode]);
     } else if (response.expectedContentLength > static_cast<int64_t>(self.limit)) {
-        self.failure = LibraryError(@"The download exceeds the size limit.");
+        self.failure = [self sizeError];
     }
     completionHandler(self.failure ? NSURLSessionResponseCancel : NSURLSessionResponseAllow);
 }
@@ -41,7 +47,7 @@
         return;
     }
     if (data.length > self.limit - self.received) {
-        self.failure = LibraryError(@"The download exceeds the size limit.");
+        self.failure = [self sizeError];
     } else {
         NSError* error = nil;
         if ([self.file writeData:data error:&error]) {

@@ -40,18 +40,24 @@ internal object HomebrewImport {
         }
     }
 
-    suspend fun add(context: Context, input: InputStream, title: String, expectedDigest: String?) {
+    suspend fun add(context: Context, input: InputStream, title: String, expectedDigest: String?,
+        localSize: Long? = null): Uri {
         val header = ByteArray(128)
         val stream = DataInputStream(input)
         require(stream.readNroHeader(header)) { "Invalid or incomplete NRO header." }
-        val imageSize = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN).getInt(24)
-        require(imageSize in 128..NRO_LIMIT) { "Invalid NRO image size." }
+        val imageSize = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN).getInt(24).toLong() and 0xffffffffL
+        val limit = localSize ?: NRO_LIMIT.toLong()
+        if (localSize == null && imageSize > limit) throw RemoteNroTooLarge()
+        require(imageSize in 128L..limit) { "Invalid NRO image size." }
 
         val dir = File(context.getPublicFilesDir(), DIRECTORY).apply { mkdirs() }
+        if (localSize != null) require(localSize <= dir.usableSpace) {
+            context.getString(org.yuzu.yuzu_emu.R.string.game_file_space)
+        }
         val temporary = File.createTempFile(".import-", ".tmp", dir)
         try {
             val sha = MessageDigest.getInstance("SHA-256")
-            var size = header.size
+            var size = header.size.toLong()
             temporary.outputStream().buffered().use { out ->
                 out.write(header)
                 sha.update(header)
@@ -61,22 +67,29 @@ internal object HomebrewImport {
                     val count = stream.read(buffer)
                     if (count < 0) break
                     size += count
-                    require(size <= NRO_LIMIT) { "NRO exceeds 256 MiB." }
+                    if (size > limit) {
+                        if (localSize == null) throw RemoteNroTooLarge()
+                        error("File size changed during import.")
+                    }
                     out.write(buffer, 0, count)
                     sha.update(buffer, 0, count)
                 }
             }
             require(size >= imageSize) { "Incomplete NRO image." }
+            require(localSize == null || size == localSize) { "File size changed during import." }
             val hash = sha.digest().hex()
             require(expectedDigest == null || hash.equals(expectedDigest, true)) { "SHA-256 mismatch." }
             val safeName = title.substringBeforeLast(".nro", title)
                 .replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").trim(' ', '.').take(55).ifBlank { "Homebrew" }
             currentCoroutineContext().ensureActive()
-            synchronized(this) {
+            return synchronized(this) {
                 val folder = File(dir, hash).apply { mkdirs() }
-                if (folder.listFiles().orEmpty().none { it.isFile && it.extension == "nro" }) {
-                    check(temporary.renameTo(File(folder, "$safeName.nro"))) { "Could not save the homebrew." }
-                }
+                val file = folder.listFiles().orEmpty().firstOrNull { it.isFile && it.extension == "nro" }
+                    ?: File(folder, "$safeName.nro").also {
+                        check(temporary.renameTo(it)) { "Could not save the homebrew." }
+                    }
+                val tree = DocumentsContract.buildTreeDocumentUri(DocumentProvider.AUTHORITY, "root/$DIRECTORY")
+                DocumentsContract.buildDocumentUriUsingTree(tree, "root/$DIRECTORY/$hash/${file.name}")
             }
         } finally {
             temporary.delete()

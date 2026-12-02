@@ -15,7 +15,6 @@ import org.yuzu.yuzu_emu.fragments.ProgressDialogFragment
 import org.yuzu.yuzu_emu.model.AddonViewModel
 import org.yuzu.yuzu_emu.model.DriverViewModel
 import org.yuzu.yuzu_emu.model.GamesViewModel
-import org.yuzu.yuzu_emu.model.HomeViewModel
 import org.yuzu.yuzu_emu.model.InstallResult
 import org.yuzu.yuzu_emu.model.TaskState
 import java.io.BufferedInputStream
@@ -132,7 +131,6 @@ object InstallableActions {
     fun processFirmware(
         activity: FragmentActivity,
         fragmentManager: FragmentManager,
-        homeViewModel: HomeViewModel,
         result: Uri,
         onComplete: (() -> Unit)? = null
     ) {
@@ -163,7 +161,6 @@ object InstallableActions {
                     firmwarePath.deleteRecursively()
                     cacheFirmwareDir.copyRecursively(firmwarePath, overwrite = true)
                     NativeLibrary.initializeSystem(true)
-                    homeViewModel.setCheckKeys(true)
                     activity.getString(R.string.save_file_imported_success)
                 }
             } catch (_: Exception) {
@@ -179,8 +176,7 @@ object InstallableActions {
 
     fun uninstallFirmware(
         activity: FragmentActivity,
-        fragmentManager: FragmentManager,
-        homeViewModel: HomeViewModel
+        fragmentManager: FragmentManager
     ) {
         val firmwarePath = File(NativeConfig.getNandDir() + "/system/Contents/registered/")
         ProgressDialogFragment.newInstance(
@@ -191,7 +187,6 @@ object InstallableActions {
                 if (firmwarePath.exists()) {
                     firmwarePath.deleteRecursively()
                     NativeLibrary.initializeSystem(true)
-                    homeViewModel.setCheckKeys(true)
                     activity.getString(R.string.firmware_uninstalled_success)
                 } else {
                     activity.getString(R.string.firmware_uninstalled_failure)

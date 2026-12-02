@@ -3,10 +3,11 @@
 
 # Switch2Mobile
 
-## [⬇ Download the Android APK](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.1/Switch2Mobile-Android-arm64.apk)
+## [⬇ Download the Android APK](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.2/Switch2Mobile-Android-arm64.apk)
 
 **Android 13 or later · ARM64 · signed debug preview**
-Open the APK on your Android device to install Switch2Mobile. [QR code for your phone](./assets/mobile/android-download-qr.png) · [Release notes and SHA-256](https://github.com/omarcosdecastro/Switch2Mobile/releases/tag/v0.1.0-preview.1) · [Português](README.pt-BR.md)
+
+Download the APK, tap **Install**, then open Switch2Mobile. The app creates its folders and opens **Games**. [Android 10–12](./docs/user/MobileInstall.mdx#android-10-to-12) · [iPhone and iPad](./docs/user/MobileInstall.mdx#iphone-and-ipad) · [QR code](./assets/mobile/android-download-qr.png) · [Português](README.pt-BR.md)
 
 Play homebrew from the [game catalog](./library/README.md) or bring your own file. Android uses Vulkan. The iOS developer preview uses UIKit and supports testing guest code on an Apple silicon Simulator.
 
@@ -30,11 +31,9 @@ For your own collection, add a local NRO or paste a direct HTTPS link. You can a
 
 ## Quick start
 
-Open [mobile-smoke.nro](./examples/mobile-smoke/mobile-smoke.nro). The library lists it as **Switch2Mobile CPU Smoke**. It writes `SWITCH2MOBILE_GUEST_OK` to the emulator log and exits. A quick return to the library is expected. A homebrew program that draws a scene is a better choice for checking graphics.
+**Already have a file?** Use **Games → Open file** on Android or **Open Homebrew** on iPhone and iPad. You can open a large local file where it is stored. See the [installation guide](./docs/user/MobileInstall.mdx) for formats and device requirements.
 
-1. **Install the app.** Use the [Android APK](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.1/Switch2Mobile-Android-arm64.apk) or follow the [Apple silicon build instructions](./docs/build/iOS.mdx). The [Android build guide](./docs/build/Android.mdx) covers building from source.
-2. **Open a file.** On Android, put your `.nro` in a folder, grant access through the system picker and tap the title. On iOS, tap **Open Homebrew** and choose the file in Files. The iOS importer accepts files up to 256 MiB.
-3. **Check the result.** Match the guest message to the sample guide. For a longer iOS session, use **Stop** to return to the picker.
+**Trying the emulator first?** Use **Homebrew → Run offline CPU test** on Android or **Run CPU Check** on iPhone and iPad. For graphics and controls, try **2048** from the Android catalog.
 
 | Android · homebrew catalog | iOS Simulator · available games |
 | --- | --- |

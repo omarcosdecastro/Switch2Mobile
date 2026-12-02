@@ -19,4 +19,14 @@
     <string name="hb_remove_copy_note">Remove the imported copy from Games? The original file and save data are kept.</string>
     <string name="hb_no_copies">No imported games.</string>
     <string name="hb_remove">Remove</string>
+    <string name="game_open_file">Open file</string>
+    <string name="game_change_view">Change game view</string>
+    <string name="game_sort">Sort games</string>
+    <string name="game_run_demo">Run offline CPU test</string>
+    <string name="game_file_invalid">Choose a complete, supported game file.</string>
+    <string name="game_file_formats">Choose an NRO, NSP, XCI, NUP, NCA, NSZ or XCZ file.</string>
+    <string name="game_file_error">Could not open this game</string>
+    <string name="game_file_seek">This provider streams the file. Save it to local storage to open it.</string>
+    <string name="game_file_space">Insufficient space for a copy. Use Open file to play it in place.</string>
+    <string name="game_package_unreadable">No readable game found. Encrypted packages need your own console keys.</string>
 </resources>

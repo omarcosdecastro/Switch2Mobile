@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.YuzuApplication
 import org.yuzu.yuzu_emu.databinding.ActivityHomebrewBinding
+import org.yuzu.yuzu_emu.utils.LocalGameFile
 import org.yuzu.yuzu_emu.utils.FileUtil
 import org.yuzu.yuzu_emu.utils.ThemeHelper
 
@@ -39,6 +40,10 @@ class HomebrewActivity : AppCompatActivity() {
     }
     private val localGame = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { importDocument(it, false) }
+    }
+
+    private val openGameFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { work({ LocalGameFile.inspect(this, it) }) { game -> LocalGameFile.launch(this, game) } }
     }
 
     override fun attachBaseContext(base: Context) {
@@ -58,6 +63,17 @@ class HomebrewActivity : AppCompatActivity() {
         }
         binding.toolbar.setNavigationOnClickListener { finish() }
         sources = CatalogSources(applicationContext)
+        binding.runDemo.setOnClickListener {
+            work({
+                val uri = assets.open("mobile-smoke.nro").use {
+                    HomebrewImport.add(this, it, "Switch2Mobile CPU Smoke", null)
+                }
+                LocalGameFile.inspect(this, uri)
+            }) { game ->
+                setResult(Activity.RESULT_OK)
+                LocalGameFile.launch(this, game)
+            }
+        }
         binding.sources.setOnClickListener { showSources() }
         binding.addGame.setOnClickListener {
             choose(R.string.hb_add_game, listOf(getString(R.string.hb_local_nro), getString(R.string.hb_https_nro),
@@ -175,7 +191,9 @@ class HomebrewActivity : AppCompatActivity() {
         } else {
             work({
                 val name = FileUtil.getFilename(uri)
-                requireNotNull(contentResolver.openInputStream(uri)).use { HomebrewImport.add(this, it, name, null) }
+                val size = FileUtil.getFileSize(uri.toString())
+                require(size >= 128L) { getString(R.string.game_file_invalid) }
+                requireNotNull(contentResolver.openInputStream(uri)).use { HomebrewImport.add(this, it, name, null, size) }
             }) { imported() }
         }
     }
@@ -201,6 +219,7 @@ class HomebrewActivity : AppCompatActivity() {
         if (busy) return
         busy = true
         binding.progress.visibility = View.VISIBLE
+        binding.runDemo.isEnabled = false
         binding.sources.isEnabled = false
         binding.addGame.isEnabled = false
         binding.gameList.isEnabled = false
@@ -211,10 +230,16 @@ class HomebrewActivity : AppCompatActivity() {
                 throw canceled
             } catch (e: Exception) {
                 MaterialAlertDialogBuilder(this@HomebrewActivity).setTitle(R.string.hb_error)
-                    .setMessage(e.localizedMessage.orEmpty().take(300)).setPositiveButton(android.R.string.ok, null).show()
+                    .setMessage(e.localizedMessage.orEmpty().take(300)).setPositiveButton(android.R.string.ok, null)
+                    .apply {
+                        if (e is RemoteNroTooLarge) {
+                            setNeutralButton(R.string.game_open_file) { _, _ -> openGameFile.launch(arrayOf("*/*")) }
+                        }
+                    }.show()
             } finally {
                 busy = false
                 binding.progress.visibility = View.GONE
+                binding.runDemo.isEnabled = true
                 binding.sources.isEnabled = true
                 binding.addGame.isEnabled = true
                 binding.gameList.isEnabled = true

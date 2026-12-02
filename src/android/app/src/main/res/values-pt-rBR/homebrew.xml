@@ -19,4 +19,14 @@
     <string name="hb_remove_copy_note">Remover a cópia importada de Jogos? O arquivo original e os dados salvos serão mantidos.</string>
     <string name="hb_no_copies">Nenhum jogo importado.</string>
     <string name="hb_remove">Remover</string>
+    <string name="game_open_file">Abrir arquivo</string>
+    <string name="game_change_view">Mudar a exibição dos jogos</string>
+    <string name="game_sort">Ordenar jogos</string>
+    <string name="game_run_demo">Executar teste de CPU offline</string>
+    <string name="game_file_invalid">Selecione um arquivo de jogo completo e compatível.</string>
+    <string name="game_file_formats">Selecione um arquivo NRO, NSP, XCI, NUP, NCA, NSZ ou XCZ.</string>
+    <string name="game_file_error">Falha ao abrir o jogo</string>
+    <string name="game_file_seek">Este provedor transmite o arquivo. Salve-o no dispositivo para abrir.</string>
+    <string name="game_file_space">Espaço insuficiente para copiar. Use Abrir arquivo para jogar no local.</string>
+    <string name="game_package_unreadable">Nenhum jogo legível encontrado. Pacotes criptografados exigem as chaves do seu console.</string>
 </resources>

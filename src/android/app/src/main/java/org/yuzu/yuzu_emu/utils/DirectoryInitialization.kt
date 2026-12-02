@@ -4,7 +4,9 @@
 package org.yuzu.yuzu_emu.utils
 
 import androidx.preference.PreferenceManager
-import java.io.IOException
+import java.io.File
+import android.app.ActivityManager
+import org.yuzu.yuzu_emu.getPublicFilesDir
 import org.yuzu.yuzu_emu.NativeLibrary
 import org.yuzu.yuzu_emu.YuzuApplication
 import org.yuzu.yuzu_emu.features.settings.model.BooleanSetting
@@ -22,8 +24,24 @@ object DirectoryInitialization {
 
     fun start() {
         if (!areDirectoriesReady) {
-            initializeInternalStorage()
+            val context = YuzuApplication.appContext
+            val directory = context.getPublicFilesDir()
+            userPath = directory.canonicalPath
+            val freshConfig = !File(directory, "config/config.ini").exists() &&
+                PreferenceManager.getDefaultSharedPreferences(context).all.isEmpty()
+            NativeLibrary.setAppDirectory(userPath!!)
             NativeConfig.initializeGlobalConfig()
+            if (freshConfig) {
+                val memory = ActivityManager.MemoryInfo()
+                val manager = context.getSystemService(ActivityManager::class.java)
+                manager.getMemoryInfo(memory)
+                if (manager.isLowRamDevice || memory.totalMem <= 4L * 1024 * 1024 * 1024) {
+                    // Console mode defaults to handheld; keep the guest memory layout intact.
+                    IntSetting.RENDERER_RESOLUTION.setInt(1) // 0.5x
+                    IntSetting.RENDERER_SCALING_FILTER.setInt(1) // Bilinear
+                    NativeConfig.saveGlobalConfig()
+                }
+            }
             NativeLibrary.initializeSystem(false)
             NativeLibrary.reloadProfiles()
             migrateSettings()
@@ -36,15 +54,6 @@ object DirectoryInitialization {
             check(areDirectoriesReady) { "Directory initialization is not ready!" }
             return userPath
         }
-
-    private fun initializeInternalStorage() {
-        try {
-            userPath = YuzuApplication.appContext.getExternalFilesDir(null)!!.canonicalPath
-            NativeLibrary.setAppDirectory(userPath!!)
-        } catch (e: IOException) {
-            e.printStackTrace()
-        }
-    }
 
     private fun migrateSettings() {
         val preferences = PreferenceManager.getDefaultSharedPreferences(YuzuApplication.appContext)

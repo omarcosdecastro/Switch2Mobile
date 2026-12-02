@@ -69,6 +69,7 @@
 #include "core/hle/service/sm/sm.h"
 #include "core/internal_network/network.h"
 #include "core/loader/loader.h"
+#include "core/loader/nro.h"
 #include "core/memory.h"
 #include "core/memory/cheat_engine.h"
 #include "core/perf_stats.h"
@@ -128,28 +129,44 @@ FileSys::VirtualFile GetGameFileFromPath(const FileSys::VirtualFilesystem& vfs,
 
 namespace {
 
+bool IsSwitch2ExeFS(const FileSys::VirtualDir& exefs) {
+    if (!exefs) {
+        return false;
+    }
+    const auto npdm = exefs->GetFile("main.npdm");
+    FileSys::ProgramMetadata metadata;
+    return npdm && metadata.Load(npdm) == Loader::ResultStatus::Success && metadata.IsSwitch2();
+}
+
 // Detect the platform before initializing the kernel memory layout and guest clock.
 bool IsSwitch2Program(const FileSys::VirtualFile& file, u64 program_id, std::size_t program_index) {
-    FileSys::ProgramMetadata metadata;
+    if (!file) {
+        return false;
+    }
+    // A confirmed NRO uses the homebrew process layout, regardless of nearby ExeFS files.
+    if (Loader::GuessFromFilename(file->GetName()) == Loader::FileType::NRO &&
+        Loader::AppLoader_NRO::IdentifyType(file) == Loader::FileType::NRO) {
+        return false;
+    }
+
     if (FileSys::NupContainer::IsNupFile(file)) {
         FileSys::NupContainer nup{file};
         if (nup.GetStatus() != Loader::ResultStatus::Success) {
             return false;
         }
-        const auto base = nup.FindBasePackage();
         const auto update = nup.FindBestUpdatePackage();
-        std::optional<std::size_t> program;
-        if (update && nup.GetExeFSDir(*update) != nullptr) {
-            program = update;
-        } else if (base && nup.GetExeFSDir(*base) != nullptr) {
-            program = base;
+        if (update) {
+            if (const auto exefs = nup.GetExeFSDir(*update)) {
+                return IsSwitch2ExeFS(exefs);
+            }
         }
-        const auto exefs = program ? nup.GetExeFSDir(*program) : nullptr;
-        const auto npdm = exefs != nullptr ? exefs->GetFile("main.npdm") : nullptr;
-        return npdm != nullptr && metadata.Load(npdm) == Loader::ResultStatus::Success &&
-               metadata.IsSwitch2();
+        const auto base = nup.FindBasePackage();
+        return base && IsSwitch2ExeFS(nup.GetExeFSDir(*base));
     }
-    const auto type = file != nullptr ? Loader::IdentifyFile(file) : Loader::FileType::Unknown;
+    const auto type = Loader::IdentifyFile(file);
+    if (type == Loader::FileType::NRO) {
+        return false;
+    }
     if (type == Loader::FileType::XCI || type == Loader::FileType::XCZ) {
         const FileSys::XCI xci{file, program_id, program_index};
         if (xci.GetStatus() != Loader::ResultStatus::Success) {
@@ -160,10 +177,7 @@ bool IsSwitch2Program(const FileSys::VirtualFile& file, u64 program_id, std::siz
                                  ? partition->GetNCA(xci.GetProgramTitleID(),
                                                      FileSys::ContentRecordType::Program)
                                  : nullptr;
-        const auto exefs = program != nullptr ? program->GetExeFS() : nullptr;
-        const auto npdm = exefs != nullptr ? exefs->GetFile("main.npdm") : nullptr;
-        return npdm != nullptr && metadata.Load(npdm) == Loader::ResultStatus::Success &&
-               metadata.IsSwitch2();
+        return program && IsSwitch2ExeFS(program->GetExeFS());
     }
     if (type == Loader::FileType::NSP || type == Loader::FileType::NSZ) {
         const FileSys::NSP nsp{file, program_id, program_index};
@@ -176,14 +190,9 @@ bool IsSwitch2Program(const FileSys::VirtualFile& file, u64 program_id, std::siz
                 nsp.GetNCA(nsp.GetProgramTitleID(), FileSys::ContentRecordType::Program);
             exefs = program != nullptr ? program->GetExeFS() : nullptr;
         }
-        const auto npdm = exefs != nullptr ? exefs->GetFile("main.npdm") : nullptr;
-        return npdm != nullptr && metadata.Load(npdm) == Loader::ResultStatus::Success &&
-               metadata.IsSwitch2();
+        return IsSwitch2ExeFS(exefs);
     }
-    const auto dir = file != nullptr ? file->GetContainingDirectory() : nullptr;
-    const auto npdm = dir != nullptr ? dir->GetFile("main.npdm") : nullptr;
-    return npdm != nullptr && metadata.Load(npdm) == Loader::ResultStatus::Success &&
-           metadata.IsSwitch2();
+    return IsSwitch2ExeFS(file->GetContainingDirectory());
 }
 
 /// Frame spike recorder source: every application thread's CPU ticks, counting the running
@@ -429,10 +438,8 @@ struct System::Impl {
             fs_controller.InitTempStorage();
         }
 
-        const bool switch2_program =
-            virtual_filesystem != nullptr &&
-            IsSwitch2Program(GetGameFileFromPath(virtual_filesystem, filepath), params.program_id,
-                             params.program_index);
+        auto file = virtual_filesystem ? GetGameFileFromPath(virtual_filesystem, filepath) : nullptr;
+        const bool switch2_program = IsSwitch2Program(file, params.program_id, params.program_index);
         Settings::SetCurrentProgramIsSwitch2(switch2_program);
         Settings::SetAstcRecompressionOverride(std::nullopt);
 
@@ -465,7 +472,9 @@ struct System::Impl {
             current_application_filepath = filepath;
         }
 
-        const auto file = GetGameFileFromPath(virtual_filesystem, filepath);
+        if (!file && virtual_filesystem) {
+            file = GetGameFileFromPath(virtual_filesystem, filepath);
+        }
 
         // Create the application process
         Loader::ResultStatus load_result{};
@@ -525,7 +534,7 @@ struct System::Impl {
 
         if (Settings::values.gamecard_inserted) {
             if (Settings::values.gamecard_current_game) {
-                fs_controller.SetGameCard(GetGameFileFromPath(virtual_filesystem, filepath));
+                fs_controller.SetGameCard(file);
             } else if (!Settings::values.gamecard_path.GetValue().empty()) {
                 const auto& gamecard_path = Settings::values.gamecard_path.GetValue();
                 fs_controller.SetGameCard(GetGameFileFromPath(virtual_filesystem, gamecard_path));

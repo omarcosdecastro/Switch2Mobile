@@ -28,6 +28,8 @@ internal fun httpsUri(value: String): URI {
     return uri
 }
 
+internal class RemoteNroTooLarge : IllegalArgumentException("NRO exceeds the 256 MiB download limit.")
+
 internal suspend fun <T> download(url: String, limit: Int, read: suspend (InputStream) -> T): T {
     var uri = httpsUri(url)
     repeat(6) {
@@ -43,7 +45,10 @@ internal suspend fun <T> download(url: String, limit: Int, read: suspend (InputS
                     uri = httpsUri(uri.resolve(location).toString())
                 }
                 200 -> {
-                    require(connection.contentLengthLong <= limit) { "File exceeds the size limit." }
+                    if (connection.contentLengthLong > limit) {
+                        if (limit == NRO_LIMIT) throw RemoteNroTooLarge()
+                        error("Catalog exceeds 256 KiB.")
+                    }
                     return connection.inputStream.use { read(it) }
                 }
                 else -> error("Download failed (HTTP $status).")

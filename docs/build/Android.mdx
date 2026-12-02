@@ -42,9 +42,13 @@ Install the debug APK on an Android 13 or later ARM64 device with Vulkan support
 adb install -r app/build/outputs/apk/mainline/debug/app-mainline-debug.apk
 ```
 
-Grant folder access through the system picker. The library scans folders for supported homebrew and game formats, including `.nro` and `.nup`.
+A fresh installation opens **Games** and initializes its own data directory. Select **Homebrew > Run offline CPU test** to execute the small included diagnostic. It writes `SWITCH2MOBILE_GUEST_OK` and exits without drawing a game screen.
 
-Use `assemble<Flavor><BuildType>` for another combination. Pass additional CMake arguments using the Gradle property `YUZU_ANDROID_ARGS`. Set `-PmobileVersionName=0.1.0-preview.1` to give the APK an explicit display version. Without this property, Gradle derives the version from Git and the build type.
+**Open file** launches one seekable game file in place using the Android system picker. **Folder** grants read access to a directory and adds supported titles to Games. The picker supports NRO, NSP, XCI, NUP, NCA, NSZ and XCZ. A provider must support random access for direct play. If a cloud provider offers only a stream, save the file locally first. Encrypted content can require your own dumped keys.
+
+On a fresh configuration, Android devices reporting low RAM or at most 4 GiB of physical memory start at half resolution with bilinear scaling. The default console mode is handheld. Change the resolution and filter in graphics settings. Existing configurations retain their values.
+
+Use `assemble<Flavor><BuildType>` for another combination. Pass additional CMake arguments using the Gradle property `YUZU_ANDROID_ARGS`. Set `-PmobileVersionName=0.1.0-preview.2 -PmobileVersionCode=34464320` to give the APK an explicit display version and upgrade code. Without this property, Gradle derives the version from Git and the build type.
 
 The APK is written under `app/build/outputs/apk/<flavor>/<buildType>/`. Bundle tasks (`bundle<Flavor><BuildType>`) write AABs under `app/build/outputs/bundle/<flavor><buildType>/`. The generated `copy<Flavor><BuildType>Outputs` task copies both artifacts, when built, into the repository's `artifacts/` directory.
 
@@ -58,7 +62,7 @@ The APK is written under `app/build/outputs/apk/<flavor>/<buildType>/`. Bundle t
 
 **Catalog sources > Remove the current catalog** removes a selected custom source. **Add homebrew > Manage imported games** removes a selected imported copy after confirmation. The original file and save data remain available.
 
-The app keeps imported games in its `homebrew-games` folder. Duplicate downloads with the same SHA-256 reuse the saved game. NRO files may be up to 256 MiB. Catalogs may be up to 256 KiB with 200 entries. See the [catalog format](https://github.com/omarcosdecastro/Switch2Mobile/blob/mobile/library/README.md).
+The app keeps imported games in its `homebrew-games` folder. Duplicate downloads with the same SHA-256 reuse the saved game. HTTPS NRO downloads may be up to 256 MiB. For a larger file, use **Open file** to avoid a copy. A local NRO import streams a separate copy after checking the available space and the size reported by the provider. Catalogs may be up to 256 KiB with 200 entries. See the [catalog format](https://github.com/omarcosdecastro/Switch2Mobile/blob/mobile/library/README.md).
 
 ## Build variants
 
@@ -67,7 +71,7 @@ The Android Gradle project combines one product flavor with one build type. All 
 | Flavor | App variant | Minimum Android SDK | Purpose |
 | --- | --- | ---: | --- |
 | `mainline` | Switch2Mobile | 33 | Standard build |
-| `legacy` | Switch2Mobile Legacy | 29 | Compatibility patches for older GPUs |
+| `legacy` | Switch2Mobile Legacy | 29 | Compatibility patches for older GPUs. The NX2 stack sampler uses Android API 33, so the legacy build omits it. |
 | `chromeOS` | Switch2Mobile ChromeOS | 24 (default) | ChromeOS x86_64 build |
 
 | Build type | Gradle suffix | Description |

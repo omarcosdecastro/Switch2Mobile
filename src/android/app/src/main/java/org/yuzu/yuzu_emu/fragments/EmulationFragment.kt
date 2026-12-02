@@ -157,7 +157,6 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     private var pausedFrameBitmap: Bitmap? = null
 
     var shouldUseCustom = false
-    private var isQuickSettingsMenuOpen = false
     private val quickSettings = QuickSettings(this)
 
     private val loadAmiiboLauncher =
@@ -875,8 +874,6 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             }
         }
 
-        addQuickSettings()
-
         binding.drawerLayout.addDrawerListener(object : DrawerListener {
             override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
                 // no op
@@ -884,7 +881,6 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
 
             override fun onDrawerOpened(drawerView: View) {
                 if (drawerView == binding.quickSettingsSheet) {
-                    isQuickSettingsMenuOpen = true
                     if (shouldUseCustom) {
                         SettingsFile.loadCustomConfig(game!!)
                     }
@@ -895,7 +891,6 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
 
             override fun onDrawerClosed(drawerView: View) {
                 if (drawerView == binding.quickSettingsSheet) {
-                    isQuickSettingsMenuOpen = false
                     if (shouldUseCustom) {
                         NativeConfig.unloadPerGameConfig()
                     }
@@ -1513,7 +1508,9 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         // we need to reinitialize the auto-hide timer
         initializeOverlayAutoHide()
 
-        addQuickSettings()
+        if (b.drawerLayout.isDrawerOpen(b.quickSettingsSheet)) {
+            addQuickSettings()
+        }
     }
 
     private fun resetInputOverlay() {
