@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "revision": 1,
   "games": [
     {
       "title": "2048",
@@ -7,7 +8,53 @@
       "sha256": "cd7e7f343830920196590d99c82a9f1ab8a375eeaeb943fa6c671aa68250a20d",
       "license": "MIT (game source)",
       "source": "https://github.com/BernardoGiordano/2048/tree/d282ee4e5e77475b33606c7b994ad2629d78c795",
-      "compatibility": "Android 16 emulator: board rendered; touch input started a round, moved tiles and spawned a new tile. iOS gameplay unverified."
+      "compatibility": "Xiaomi Pad 5 (Android 13 Legacy). The board rendered at about 60 FPS and responded to the D-pad in the earlier Legacy A/B test.",
+      "size": 1365830
+    },
+    {
+      "title": "Bouncy Brawl",
+      "url": "https://github.com/TechMaster85/bouncy_brawl/releases/download/release/bouncy_brawl.nro",
+      "sha256": "5c1baa72e9a13a37edab6edf23567291805eaf47c6e91079fc9bde6c4f287be8",
+      "license": "GPL-3.0 (source)",
+      "source": "https://github.com/TechMaster85/bouncy_brawl/tree/e560d4777aaf26998f213c0f9d83189d54f6c204",
+      "compatibility": "Local multiplayer platform brawler. Xiaomi Pad 5 (Android 13 Legacy). Title screen displayed. A local match was not tested.",
+      "size": 21521337
+    },
+    {
+      "title": "Brick Game 9999-in-1",
+      "url": "https://github.com/Chrscool8/Brick-Game-9999-in-1-for-Switch/releases/download/v0.012/Brick-Game-9999-in-1.nro",
+      "sha256": "fbc67a8cb73ec5b3a4873f05dd3d4a32bb119b72183eea29d40da2e038283ef3",
+      "license": "Zlib (source)",
+      "source": "https://github.com/Chrscool8/Brick-Game-9999-in-1-for-Switch/tree/4ad4e5c6f88aa77104bf9d5448ad3ca7ab6d4c5e",
+      "compatibility": "Handheld-style block and arcade game collection. Xiaomi Pad 5 (Android 13 Legacy). The game board and score display rendered.",
+      "size": 11380480
+    },
+    {
+      "title": "Button Break",
+      "url": "https://raw.githubusercontent.com/StrongEnough295/ButtonBreakSwitch/2b03e5d7b1fd140d7a426de534876dd4aa1a04ce/ButtonBreakSwitch.nro",
+      "sha256": "f0e3d4ade58ea20cc2e3d03d8104dfb548bbb07b40cb0b5a686ea4ce8081e487",
+      "license": "MIT (source)",
+      "source": "https://github.com/StrongEnough295/ButtonBreakSwitch/tree/2b03e5d7b1fd140d7a426de534876dd4aa1a04ce",
+      "compatibility": "Quick-reaction game with a local multiplayer mode. Xiaomi Pad 5 (Android 13 Legacy). The game screen rendered with score and controller instructions.",
+      "size": 305104
+    },
+    {
+      "title": "Evolution Saved Me",
+      "url": "https://github.com/Manurocker95/Evolution-Saved-Me-NX/releases/download/1.0/Evolution_Saved_Me_NX.nro",
+      "sha256": "517c5ccb7c1df4d5f0fa9e3639878651923d5cbe1daa53ccafa29004b9fcffa2",
+      "license": "GPL-3.0 (source)",
+      "source": "https://github.com/Manurocker95/Evolution-Saved-Me-NX/tree/7a35c44301e1f81786113c62e835229bd31b5ce9",
+      "compatibility": "Action game about surviving and evolving. Xiaomi Pad 5 (Android 13 Legacy). The game menu rendered.",
+      "size": 24487356
+    },
+    {
+      "title": "Fifteen NX",
+      "url": "https://github.com/Manurocker95/FifteenNX/releases/download/1.0/Fifteen_NX.nro",
+      "sha256": "c237508151801acd8e74e7f3ff1195f516ff3f58732e656d23811420625e0b31",
+      "license": "GPL-3.0 (source)",
+      "source": "https://github.com/Manurocker95/FifteenNX/tree/bc98ea2e98b48d0e9a82f9e82aaf1ba824efdf37",
+      "compatibility": "Sliding-tile number puzzle. Xiaomi Pad 5 (Android 13 Legacy). The play screen rendered.",
+      "size": 23853157
     },
     {
       "title": "Mice Breeder",
@@ -15,7 +62,107 @@
       "sha256": "5c160aaa087c68088d8ee4e91f232f02d74b1b7d06bfa33a8930cd62dee7ace9",
       "license": "MIT (game source)",
       "source": "https://github.com/ELY3M/Mice-Breeder-for-switch/tree/f6529e19f3d32921afa44a68821c0e46e2d299eb",
-      "compatibility": "Android 16 emulator: title rendered; touch A advanced to month one, showing inventory and funds. iOS gameplay unverified."
+      "compatibility": "Xiaomi Pad 5 (Android 13 Legacy). The title rendered and the A button advanced to the first month in the earlier Legacy test.",
+      "size": 220448
+    },
+    {
+      "title": "Minesweeper NX",
+      "url": "https://raw.githubusercontent.com/sh3rlock97/MinesweeperNX/1e85178f4ac1467fc723d5a4e557a7fac34596aa/minesweeper.nro",
+      "sha256": "dddbcf86e14f33a3598267efcbb79ef35aa4df01f2d76bddab3e59a121181be9",
+      "license": "MIT (source)",
+      "source": "https://github.com/sh3rlock97/MinesweeperNX/tree/1e85178f4ac1467fc723d5a4e557a7fac34596aa",
+      "compatibility": "Clear a board of mines using the numbered clues. Xiaomi Pad 5 (Android 13 Legacy). The minefield grid rendered.",
+      "size": 108741
+    },
+    {
+      "title": "NXoodles",
+      "url": "https://github.com/MrJPGames/Noodles-/releases/download/1.1/NXoodles.nro",
+      "sha256": "d66d7d8ce9438870a3e34db68318ae91d9f9afd37fb142de42bca5fec9af511c",
+      "license": "GPL-3.0 (source)",
+      "source": "https://github.com/MrJPGames/Noodles-/tree/e630aa9ce75f64201c2a9858bf7b0ff1200a2a2f",
+      "compatibility": "Rotate tiles to connect a pipe network. Xiaomi Pad 5 (Android 13 Legacy). The title screen and start prompt rendered.",
+      "size": 10106266
+    },
+    {
+      "title": "Pickr",
+      "url": "https://github.com/FlagBrew/Pickr/releases/download/1.1.1-1/Pickr.nro",
+      "sha256": "4bb18eda43d0505147468e7a72fb4f6aff3702b30bb5f210472b85b48cc46e5c",
+      "license": "MIT (source)",
+      "source": "https://github.com/BernardoGiordano/Pickr/tree/179a315287842fce1552fc2434aa74b47c53cfa4",
+      "compatibility": "Color matching and reaction game. Xiaomi Pad 5 (Android 13 Legacy). The title screen rendered with game instructions.",
+      "size": 1464517
+    },
+    {
+      "title": "Sandboxels NX",
+      "url": "https://github.com/souldbminerr/sandboxels-nx/releases/download/1.0.0/sandboxels.nro",
+      "sha256": "d857838b8c9a1d95bdc851e4c617ac8acadf64f7223525a4caffcceb502d5e26",
+      "license": "GPL-2.0 (source)",
+      "source": "https://github.com/souldbminerr/sandboxels-nx/tree/ed59cac0de8a18095bce12e38c1cecd23ea43434",
+      "compatibility": "Pixel science sandbox where materials interact. Xiaomi Pad 5 (Android 13 Legacy). The sandbox rendered with its brush and material controls.",
+      "size": 12860521
+    },
+    {
+      "title": "Slay the Switch",
+      "url": "https://github.com/omueller5/SlayTheSwitch/releases/download/v1.0.0/slaytheswitch.nro",
+      "sha256": "9056575273d1af1e9173b61eaecc44b446112c3d73438287ec4bddd089363a2a",
+      "license": "MIT (source)",
+      "source": "https://github.com/omueller5/SlayTheSwitch/tree/1b07f5d34a7e7f52f09bb9d323b5d0e9f57c516d",
+      "compatibility": "Turn-based roguelike deck builder. Xiaomi Pad 5 (Android 13 Legacy). The main menu rendered with the Play option.",
+      "size": 1932283
+    },
+    {
+      "title": "Snake NX",
+      "url": "https://github.com/abdelali221/SnakeNX/releases/download/1.1/SnakeNX.nro",
+      "sha256": "a8725682398bc80a4f225594164c211707d6b4d357573507e62017fafcd2a711",
+      "license": "MIT (source)",
+      "source": "https://github.com/abdelali221/SnakeNX/tree/0afc2b1b6117967ae948afac3260f691768040c7",
+      "compatibility": "Guide a snake through the arena and collect food. Xiaomi Pad 5 (Android 13 Legacy). The title screen and start prompt rendered.",
+      "size": 7679005
+    },
+    {
+      "title": "Space Game NX",
+      "url": "https://github.com/vgmoose/space-nx/releases/download/1.1/spacenx.nro",
+      "sha256": "9ca9fcc76dffd132f4ceb1a3091cf811bc4a23c5876aea35d9be6e13de254d64",
+      "license": "MIT (source)",
+      "source": "https://github.com/vgmoose/spacenx/tree/d09ff27498a0baa2d4ab085ef3b4e3a9bc2fa75c",
+      "compatibility": "Arcade space game about shooting rocks. Xiaomi Pad 5 (Android 13 Legacy). The title screen and start menu rendered.",
+      "size": 759712
+    },
+    {
+      "title": "Switch Shot",
+      "url": "https://github.com/TricksterGuy/switch-shot/releases/download/0.1.1/switch-shot.nro",
+      "sha256": "77ba170c81af2227513ac160734e831ff2063e6f202fc8ce828695949c6ed573",
+      "license": "GPL-3.0 (source)",
+      "source": "https://github.com/TricksterGuy/switch-shot/tree/24b2197bdbe3e5fe3eaa263d879b470bb579c353",
+      "compatibility": "Remove adjacent groups of matching tiles. Xiaomi Pad 5 (Android 13 Legacy). The tile board and score display rendered.",
+      "size": 8546561
+    },
+    {
+      "title": "T-Rekt NX",
+      "url": "https://github.com/Manurocker95/T-Rekt-NX/releases/download/1.1/T-Rekt_NX.nro",
+      "sha256": "cc40ef5598e5cd8e21ed0856f45c998676b5cdcd550ffb407665876e7722b1d9",
+      "license": "GPL-3.0 (source)",
+      "source": "https://github.com/Manurocker95/T-Rekt-NX/tree/6fbadc7a9398419ea18cb906b7af694fa6ca0bf4",
+      "compatibility": "Short arcade game. Xiaomi Pad 5 (Android 13 Legacy). The main menu rendered with Play and Settings.",
+      "size": 25240712
+    },
+    {
+      "title": "TIL NX",
+      "url": "https://github.com/Manurocker95/TIL_NX/releases/download/1.0/TIL_NX.nro",
+      "sha256": "ea8042bdb7e284bf082cec70953ebd5ad002641a648db32ca37eba428cda1f89",
+      "license": "GPL-3.0 (source)",
+      "source": "https://github.com/Manurocker95/TIL_NX/tree/b0d63eb03f1792d377ebe56d5ea3a0a4f3e93db0",
+      "compatibility": "Interactive puzzle game. Xiaomi Pad 5 (Android 13 Legacy). The title screen and play button rendered.",
+      "size": 24115704
+    },
+    {
+      "title": "What's in the Box NX",
+      "url": "https://github.com/Manurocker95/WhatsInTheBoxNX/releases/download/1.1/Whats_In_The_Box_NX.nro",
+      "sha256": "e06a141a5f9b9ae05e7ecd5fff6710d44b54e4350cca56fdf9b2a97e9eb59e83",
+      "license": "GPL-3.0 (source)",
+      "source": "https://github.com/Manurocker95/WhatsInTheBoxNX/tree/f9c828d663470b499e6d44d4c6b76a15ee90a8c6",
+      "compatibility": "Logic puzzle about discovering what is hidden in a box. Xiaomi Pad 5 (Android 13 Legacy). The puzzle screen rendered with the box and tap counter.",
+      "size": 14002378
     },
     {
       "title": "Switch2Mobile CPU Smoke",
@@ -23,7 +170,8 @@
       "sha256": "ed9358b5509ca4ec7d6c064be71cbb449d4d32ad2ad36a16a199e7f2e905dc78",
       "license": "CC0-1.0",
       "source": "https://github.com/omarcosdecastro/Switch2Mobile/tree/39cbf0c5ee7daba8e54f6149459219a68d15e2b6/examples/mobile-smoke",
-      "compatibility": "CPU diagnostic. Writes SWITCH2MOBILE_GUEST_OK to the emulator log and exits with a blank screen."
+      "compatibility": "CPU diagnostic. Writes SWITCH2MOBILE_GUEST_OK to the emulator log and exits with a blank screen.",
+      "size": 28728
     }
   ]
 }

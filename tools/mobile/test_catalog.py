@@ -26,13 +26,23 @@ class CatalogTests(unittest.TestCase):
             games = read_games(stream)
         self.assertGreaterEqual(len(games), 3)
         self.assertEqual(len({game["url"] for game in games}), len(games))
+        self.assertEqual(len({game["title"].casefold() for game in games}), len(games))
+        self.assertEqual(len({game["sha256"].lower() for game in games}), len(games))
         for game in games:
-            for field in ("license", "source", "compatibility", "sha256"):
+            for field in ("license", "source", "compatibility", "sha256", "size"):
                 self.assertTrue(game[field])
         smoke, = (g for g in games if g["title"] == "Switch2Mobile CPU Smoke")
         sample = CATALOG.parent.parent / "examples/mobile-smoke/mobile-smoke.nro"
         with sample.open("rb") as stream:
-            self.assertEqual(check_nro(stream, smoke["sha256"])[0], sample.stat().st_size)
+            self.assertEqual(check_nro(stream, smoke["sha256"])[0], smoke["size"])
+
+    def test_catalog_revision_and_download_size(self):
+        game = dict(self.game, size=128)
+        with_revision = {"version": 1, "revision": 1, "games": [game]}
+        self.assertEqual(read_games(io.BytesIO(json.dumps(with_revision).encode())), [game])
+        for revision in (True, -1, 2**63, "1"):
+            with self.subTest(revision=revision), self.assertRaises(ValueError):
+                read_games(io.BytesIO(json.dumps(dict(with_revision, revision=revision)).encode()))
 
     def test_valid_boundaries(self):
         self.assertEqual(read_games(feed([])), [])
@@ -51,7 +61,8 @@ class CatalogTests(unittest.TestCase):
         for fields in ({"title": " "}, {"url": "x.nro"}, {"url": "http://example.org"},
                        {"url": "https://u@example.org"}, {"url": "https://host:bad"},
                        {"source": 1}, {"source": "file:///tmp/info"}, {"sha256": "a" * 63},
-                       {"sha256": None}, {"license": []}, {"compatibility": ""}):
+                       {"sha256": None}, {"license": []}, {"compatibility": ""},
+                       {"size": True}, {"size": 127}, {"size": 256 * 1024 * 1024 + 1}):
             with self.subTest(fields=fields), self.assertRaises(ValueError):
                 read_games(feed([dict(self.game, **fields)]))
 

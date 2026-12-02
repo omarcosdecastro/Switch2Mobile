@@ -2,7 +2,8 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="?attr/colorSurface" android:orientation="vertical">
+    android:background="?attr/colorSurface" android:orientation="vertical"
+    android:focusableInTouchMode="true">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar" android:layout_width="match_parent"
@@ -28,6 +29,17 @@
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_margin="@dimen/spacing_med" android:maxLines="2" android:ellipsize="end"
         android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/spacing_med"
+        android:hint="@string/hb_search" app:endIconMode="clear_text">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/search"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="text" android:imeOptions="actionDone"
+            android:maxLength="128" android:maxLines="1" />
+    </com.google.android.material.textfield.TextInputLayout>
 
     <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent" android:layout_height="wrap_content"

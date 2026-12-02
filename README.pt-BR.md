@@ -1,9 +1,9 @@
-<!-- repokeel:translation lang=pt-BR source=README.md source-sha256=d56a68ff3392fe02b4b1c34449f032a9dee954ee149bec5d800b1c74cf0adaaf -->
+<!-- repokeel:translation lang=pt-BR source=README.md source-sha256=89e5b1694c34c63df9abb1fe0603323abf0ed4c2ab05067069fba68ee0c16954 -->
 ![Marca Switch2Mobile com símbolo original e um controle portátil](assets/mobile/switch2mobile.jpg)
 
 # Switch2Mobile
 
-## [⬇ Baixar o APK para Android](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.2/Switch2Mobile-Android-arm64.apk)
+## [⬇ Baixar o APK para Android](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.3/Switch2Mobile-Android-arm64.apk)
 
 **Android 13 ou superior · ARM64 · versão de teste com assinatura de debug**
 
@@ -13,7 +13,9 @@ Escolha um jogo no [catálogo de homebrew](./library/README.md) ou importe seu p
 
 ## Baixar jogos ou adicionar sua coleção
 
-No Android, abra **Jogos → Homebrew**. No iOS, abra **Homebrew Library → Switch2Mobile catalog**. O catálogo oferece **2048**, **Mice Breeder** e um teste de CPU. Selecione um título para consultar o publicador e a nota de compatibilidade. Confirme o download e abra a cópia salva para jogar.
+O catálogo oferece 18 jogos de homebrew, incluindo **Sandboxels NX**, **Slay the Switch** e **2048**. No Android, abra **Jogos → Homebrew** e busque um jogo. Selecione um título para ver seu tamanho, a fonte e a nota de compatibilidade. Toque em **Baixar** e abra o título salvo em **Jogos**. O app baixa apenas o título que você confirmar. No iOS, o catálogo fica em **Homebrew Library → Switch2Mobile catalog**.
+
+Se você já usa uma versão anterior, escolha **Homebrew → Fontes do catálogo → Atualizar o catálogo atual**. [Jogos e resultados dos testes no Android](./library/README.md)
 
 Você também pode importar um NRO local, colar o link HTTPS de um arquivo ou adicionar uma lista de jogos em JSON por arquivo ou URL. O catálogo incluído confere o SHA-256 de cada download. [Jogos, fontes e formato das listas](./library/README.md)
 
@@ -29,11 +31,11 @@ Você também pode importar um NRO local, colar o link HTTPS de um arquivo ou ad
 | iOS Simulator em Apple silicon | Os quatro casos produziram os mesmos resultados. O renderizador nulo permite testar a CPU e consultar os logs. |
 | iPhone e iPad, iOS 17 ou superior | O build ARM64 inclui MoltenVK. A instalação requer assinatura de desenvolvimento. A execução depende de permissão para memória executável. |
 
-Os [resultados dos quatro casos](./docs/mobile-checks.json) incluem o hash de cada arquivo e os valores calculados pelo programa. A renderização em aparelho físico, o desempenho e a compatibilidade com jogos comerciais ainda precisam de testes.
+Os [resultados dos quatro casos](./docs/mobile-checks.json) incluem o hash de cada arquivo e os valores calculados pelo programa. A [lista de jogos](./library/README.md) mostra os testes de abertura no Xiaomi Pad 5. O desempenho em outros aparelhos e a compatibilidade com jogos comerciais variam.
 
 | Catálogo no Android | Catálogo no iOS Simulator |
 | --- | --- |
-| ![Catálogo do Switch2Mobile com 2048, Mice Breeder e teste de CPU](assets/mobile/android-library.png) | ![Lista de homebrew e notas de compatibilidade no iOS](assets/mobile/ios-library.png) |
+| ![Busca e seleção de jogos no catálogo do Switch2Mobile no Android](assets/mobile/android-library.png) | ![Lista de homebrew e notas de compatibilidade no iOS](assets/mobile/ios-library.png) |
 
 ## Controles e efeitos
 

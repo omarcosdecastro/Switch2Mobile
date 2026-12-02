@@ -7,6 +7,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
+import android.text.format.Formatter
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.EditText
@@ -16,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.CancellationException
@@ -35,6 +37,7 @@ class HomebrewActivity : AppCompatActivity() {
     private var selected = DEFAULT_CATALOG
     private var busy = false
     private var games = emptyList<CatalogGame>()
+    private var visibleGames = emptyList<CatalogGame>()
     private val localCatalog = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { importDocument(it, true) }
     }
@@ -85,7 +88,10 @@ class HomebrewActivity : AppCompatActivity() {
                 }
             }
         }
-        binding.gameList.setOnItemClickListener { _, _, position, _ -> confirmDownload(games[position]) }
+        binding.search.doAfterTextChanged { showMatchingGames() }
+        binding.gameList.setOnItemClickListener { _, _, position, _ ->
+            visibleGames.getOrNull(position)?.let { confirmDownload(it) }
+        }
         val initial = savedInstanceState?.getString("source") ?: DEFAULT_CATALOG
         work({ sources.load(initial) }) { showGames(initial, it) }
     }
@@ -149,8 +155,16 @@ class HomebrewActivity : AppCompatActivity() {
         selected = key
         games = items
         binding.sourceName.text = sourceName(key)
-        binding.gameList.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, items.map { it.title })
-        binding.empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        showMatchingGames()
+    }
+
+    private fun showMatchingGames() {
+        val query = binding.search.text.toString().trim()
+        visibleGames = games.filter { it.title.contains(query, ignoreCase = true) }
+        binding.gameList.adapter =
+            ArrayAdapter(this, android.R.layout.simple_list_item_1, visibleGames.map { it.title })
+        binding.empty.setText(if (games.isEmpty()) R.string.hb_empty else R.string.hb_no_matches)
+        binding.empty.visibility = if (visibleGames.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun promptUrl(catalog: Boolean) {
@@ -199,7 +213,8 @@ class HomebrewActivity : AppCompatActivity() {
     }
 
     private fun confirmDownload(game: CatalogGame) {
-        val details = listOfNotNull(game.compatibility, game.license, game.source, game.url).joinToString("\n\n")
+        val size = game.size?.let { getString(R.string.hb_download_size, Formatter.formatFileSize(this, it)) }
+        val details = listOfNotNull(size, game.compatibility, game.license, game.source, game.url).joinToString("\n\n")
         MaterialAlertDialogBuilder(this).setTitle(game.title).setMessage(details)
             .setPositiveButton(R.string.hb_download) { _, _ -> fetchGame(game.url, game.title, game.sha256) }
             .setNegativeButton(android.R.string.cancel, null).show()

@@ -7,17 +7,19 @@ description: Choose the Android APK or the iPhone and iPad developer preview.
 
 ## Android
 
-1. [Download the Switch2Mobile APK](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.2/Switch2Mobile-Android-arm64.apk) on an ARM64 phone or tablet with Android 13 or later.
+1. [Download the Switch2Mobile APK](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.3/Switch2Mobile-Android-arm64.apk) on an ARM64 phone or tablet with Android 13 or later.
 2. Open the downloaded APK. If Android asks, let the browser or file manager install it, then tap **Install**.
 3. Open Switch2Mobile. The app prepares its storage and opens **Games**. Tap **Homebrew** to pick a game or **Open file** to use your own.
 
 To check the install without internet, tap **Homebrew → Run offline CPU test**.
 
+To download a game, tap **Homebrew**, search for a title and tap **Download**. Only the selected title downloads. Select it in **Games** after the download. On earlier previews, open **Catalog sources → Refresh the current catalog** to get the current game list. [Browse the games](https://github.com/omarcosdecastro/Switch2Mobile/tree/mobile/library)
+
 To update an existing installation, open the newer APK. Android keeps the existing library, settings and saves when the signing certificate matches.
 
 ### Android 10 to 12
 
-On an ARM64 device with Android 10, 11 or 12, [download the Legacy APK](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.2/Switch2Mobile-Android-Legacy-arm64.apk) and follow the same install steps. Legacy uses a separate app library and settings. Its GPU compatibility depends on the Vulkan driver. The Legacy APK was tested in an Android 11 emulator.
+On an ARM64 device with Android 10, 11 or 12, [download the Legacy APK](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.3/Switch2Mobile-Android-Legacy-arm64.apk) and follow the same install steps. Legacy uses a separate app library and settings. Its GPU compatibility depends on the Vulkan driver. Legacy was tested in an Android 11 emulator and on a Xiaomi Pad 5 running Android 13.
 
 ## iPhone and iPad
 
@@ -31,7 +33,7 @@ Download the [Simulator preview](https://github.com/omarcosdecastro/Switch2Mobil
 python3 -I tools/mobile/install_apple.py ~/Downloads/Switch2Mobile-Apple-Simulator.zip
 ```
 
-For a registered iPhone or iPad, prepare the development signature in Xcode and select the paired device by name or identifier.
+For a registered iPhone or iPad, use the [iOS build and development signing guide](../build/iOS.mdx#install-on-a-development-device). Pass the signed app and the paired device name or identifier.
 
 ```sh
 python3 -I tools/mobile/install_apple.py Switch2Mobile.app --device DEVICE
@@ -45,3 +47,18 @@ On first open, **Homebrew Library** shows available titles. The app creates its 
 - The Android picker accepts NRO, NSP, XCI, NUP, NCA, NSZ and XCZ. Encrypted packages may require data from your own console. The Apple preview opens unencrypted NRO files.
 - Storage size and RAM are separate. The emulator needs memory for the guest, renderer and audio even when game data stays on disk.
 - The catalog lists the platform and test environment for each title. Emulator results indicate what ran in that environment. [Catalog and publisher sources](https://github.com/omarcosdecastro/Switch2Mobile/tree/mobile/library)
+
+### Mario Kart and other retail games
+
+Use **Games → Open file** on Android to select a compatible game file you already have. This opens a seekable file in place. Use the Homebrew catalog for downloads offered by independent publishers.
+
+| Game | Official edition | Switch2Mobile mobile result |
+| --- | --- | --- |
+| Mario Kart 8 Deluxe | [Nintendo Switch](https://www.nintendo.com/us/store/products/mario-kart-8-deluxe-switch/) | Untested with this Android build. |
+| Mario Kart World | [Nintendo Switch 2](https://www.nintendo.com/us/store/products/mario-kart-world-switch-2/) | Untested on mobile. The upstream project records game-specific rendering and stability issues. |
+| Donkey Kong Bananza | [Nintendo Switch 2](https://www.nintendo.com/us/store/products/donkey-kong-bananza-switch-2/) | Untested on mobile. |
+| Metroid Prime 4: Beyond | [Nintendo Switch edition](https://www.nintendo.com/us/store/products/metroid-prime-4-beyond-switch/) | Untested on mobile. |
+| Hades II | [Nintendo Switch and Nintendo Switch 2 editions](https://www.supergiantgames.com/blog/hades2-faq/) | Untested on mobile. |
+| Pokémon Pokopia | [Nintendo Switch 2](https://www.nintendo.com/us/store/products/pokemon-pokopia-switch-2/) | Untested on mobile. |
+
+Retail product pages identify the edition. The download buttons in Homebrew link to standalone NRO files. See [the upstream game reports](./KnownGameIssues.mdx#mario-kart-world) for desktop observations.

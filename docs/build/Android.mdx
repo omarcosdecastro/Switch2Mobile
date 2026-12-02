@@ -54,11 +54,11 @@ The APK is written under `app/build/outputs/apk/<flavor>/<buildType>/`. Bundle t
 
 ## Add homebrew to Games
 
-1. Open **Games > Homebrew** to see the catalog included with the APK.
-2. Select a title to inspect its download URL, source, license and compatibility notes when available.
+1. Open **Games > Homebrew** and type a title to search the selected catalog. The games stay on their publishers' servers until you choose a download.
+2. Select a title to inspect its size, download URL, source, license and compatibility notes when available.
 3. Tap **Download**. The app verifies the NRO header, size and any catalog SHA-256. Select the imported game in **Games** to launch it.
 4. For your own game, use **Add homebrew** and select a local NRO or enter its HTTPS URL.
-5. Under **Catalog sources**, add a local JSON document or an HTTPS catalog. Saved catalogs can be reopened offline. Select **Refresh the current catalog** to fetch the selected HTTPS catalog again.
+5. Under **Catalog sources**, add a local JSON document or an HTTPS catalog. Saved catalogs can be reopened offline. Select **Refresh the current catalog** to fetch the selected HTTPS catalog again. For the built-in source, Android shows the newer revision of the bundled or saved catalog.
 
 **Catalog sources > Remove the current catalog** removes a selected custom source. **Add homebrew > Manage imported games** removes a selected imported copy after confirmation. The original file and save data remain available.
 
@@ -89,6 +89,8 @@ Validate each distributable APK against Android's [16 KB page-size requirements]
 The CPU uses Dynarmic and guest page tables when the Android host uses 16 KB pages. Direct guest mappings and native code execution require 4 KB host pages in this build.
 
 For CPU checks on an emulator whose Vulkan driver lacks features the renderer needs, select **None** under **Debug > GPU > API** and start an unencrypted homebrew fixture. This runs the CPU and guest services without rendering frames.
+
+The Android renderer uses synchronous presentation on SwiftShader. On the Android 11 emulator, concurrent presentation stalled 2048 and stopped processing input. Hardware Vulkan drivers continue to use the selected presentation setting. Record frame rate separately when testing a physical GPU.
 
 :::note[ChromeOS task names]
 

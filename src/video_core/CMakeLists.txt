@@ -9,6 +9,7 @@
 
 add_subdirectory(host_shaders)
 add_subdirectory(gpu_logging)
+include(renderer_vulkan/present/sources.cmake)
 
 if(LIBVA_FOUND)
     set_source_files_properties(host1x/ffmpeg.cpp
@@ -148,26 +149,7 @@ add_library(video_core STATIC
     renderer_null/renderer_null.h
 
     # Vulkan
-    renderer_vulkan/present/anti_alias_pass.h
-    renderer_vulkan/present/filters.cpp
-    renderer_vulkan/present/filters.h
-    renderer_vulkan/present/fsr.cpp
-    renderer_vulkan/present/fsr.h
-    renderer_vulkan/present/fsr3.cpp
-    renderer_vulkan/present/fsr3.h
-    renderer_vulkan/present/fxaa.cpp
-    renderer_vulkan/present/fxaa.h
-    renderer_vulkan/present/layer.cpp
-    renderer_vulkan/present/layer.h
-    renderer_vulkan/present/present_push_constants.h
-    renderer_vulkan/present/smaa.cpp
-    renderer_vulkan/present/smaa.h
-    renderer_vulkan/present/sgsr.cpp
-    renderer_vulkan/present/sgsr.h
-    renderer_vulkan/present/util.cpp
-    renderer_vulkan/present/util.h
-    renderer_vulkan/present/window_adapt_pass.cpp
-    renderer_vulkan/present/window_adapt_pass.h
+    ${VULKAN_PRESENTATION_SOURCES}
     renderer_vulkan/blit_image.cpp
     renderer_vulkan/blit_image.h
     renderer_vulkan/fixed_pipeline_state.cpp

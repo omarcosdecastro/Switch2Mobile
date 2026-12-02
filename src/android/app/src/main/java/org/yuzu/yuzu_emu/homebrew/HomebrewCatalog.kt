@@ -19,7 +19,7 @@ internal const val FEED_LIMIT = 256 * 1024
 internal const val NRO_LIMIT = 256 * 1024 * 1024
 
 internal data class CatalogGame(val title: String, val url: String, val sha256: String?,
-    val license: String?, val source: String?, val compatibility: String?)
+    val license: String?, val source: String?, val compatibility: String?, val size: Long?)
 
 internal fun httpsUri(value: String): URI {
     val uri = runCatching { URI(value) }.getOrNull()
@@ -60,13 +60,16 @@ internal suspend fun <T> download(url: String, limit: Int, read: suspend (InputS
     error("Too many redirects.")
 }
 
-internal fun parseCatalog(bytes: ByteArray): List<CatalogGame> {
+private data class Catalog(val revision: Long, val games: List<CatalogGame>)
+
+private fun parseCatalog(bytes: ByteArray): Catalog {
     require(bytes.size <= FEED_LIMIT) { "Catalog exceeds 256 KiB." }
     val root = Json.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true)).jsonObject
     require(root["version"].toString() == "1") { "Unsupported catalog version." }
     val games = root["games"] as? JsonArray ?: error("Missing games list.")
     require(games.size <= 200) { "A catalog can contain up to 200 games." }
-    return games.mapIndexed { index, element ->
+    val revision = (root["revision"] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull ?: 0
+    val entries = games.mapIndexed { index, element ->
         val entry = element.jsonObject
         fun field(key: String): String? {
             val value = entry[key] ?: return null
@@ -80,9 +83,12 @@ internal fun parseCatalog(bytes: ByteArray): List<CatalogGame> {
         val digest = field("sha256")
         require(digest == null || digest.matches(Regex("[a-fA-F0-9]{64}"))) { "Invalid SHA-256." }
         val source = field("source")?.also { httpsUri(it) }
+        val size = (entry["size"] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull
+            ?.takeIf { it in 128L..NRO_LIMIT.toLong() }
         CatalogGame(requireNotNull(field("title")) { "Missing game title." }, url, digest,
-            field("license"), source, field("compatibility"))
+            field("license"), source, field("compatibility"), size)
     }
+    return Catalog(revision, entries)
 }
 
 internal suspend fun readCatalog(input: InputStream): ByteArray {
@@ -116,16 +122,23 @@ internal class CatalogSources(private val context: Context) {
     }
 
     fun load(key: String): List<CatalogGame> {
-        val cache = file(key)
-        if (key == DEFAULT_CATALOG && !cache.baseFile.exists()) {
-            return context.assets.open("catalog.json").use { parseCatalog(it.readBytes()) }
-        }
-        return parseCatalog(cache.readFully())
+        return if (key == DEFAULT_CATALOG) currentOfficialCatalog().games
+        else parseCatalog(file(key).readFully()).games
+    }
+
+    private fun currentOfficialCatalog(): Catalog {
+        val bundled = context.assets.open("catalog.json").use { parseCatalog(it.readBytes()) }
+        val saved = runCatching { parseCatalog(file(DEFAULT_CATALOG).readFully()) }.getOrNull()
+        return if (saved != null && saved.revision >= bundled.revision) saved else bundled
     }
 
     @Synchronized
     fun save(key: String, label: String, bytes: ByteArray): List<CatalogGame> {
-        val entries = parseCatalog(bytes)
+        val downloaded = parseCatalog(bytes)
+        if (key == DEFAULT_CATALOG) {
+            val current = currentOfficialCatalog()
+            if (downloaded.revision < current.revision) return current.games
+        }
         val cache = file(key)
         val out = cache.startWrite()
         try {
@@ -136,7 +149,7 @@ internal class CatalogSources(private val context: Context) {
             throw e
         }
         prefs.edit().putString(key, label).apply()
-        return entries
+        return downloaded.games
     }
 }
 

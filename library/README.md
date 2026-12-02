@@ -1,28 +1,49 @@
 # Switch2Mobile homebrew catalog
 
-The [catalog](./catalog.json) links directly to publishers' NRO downloads. It includes two games for the original Switch and a CPU diagnostic. File verification covers the NRO header, size and SHA-256. Check the compatibility field for each entry before choosing a game.
+On Android, open **Games → Homebrew**, search for a game and tap **Download**. The selected title appears in **Games** when the download finishes. The app downloads one game at a time, after you confirm it. You can also use the links below to save an NRO and open it later.
 
-| Title | Type | Release | Bytes | Project license and credits |
-| --- | --- | --- | ---: | --- |
-| 2048 | Sliding-tile puzzle | [1.1.0](https://github.com/BernardoGiordano/2048/releases/tag/1.1.0) | 1,365,830 | [Bernardo Giordano's MIT-licensed port](https://github.com/BernardoGiordano/2048/blob/d282ee4e5e77475b33606c7b994ad2629d78c795/LICENSE) |
-| Mice Breeder | Text-based simulation | [Publisher release](https://github.com/ELY3M/Mice-Breeder-for-switch/releases/tag/09-22-2026-01.51.03.AM) | 220,448 | [Project source and MIT licence](https://github.com/ELY3M/Mice-Breeder-for-switch/tree/f6529e19f3d32921afa44a68821c0e46e2d299eb) |
-| Switch2Mobile CPU Smoke | Diagnostic | [Example and generator](../examples/mobile-smoke/README.md) | 28,728 | Switch2Mobile's original AArch64 sample, released under [CC0-1.0](../LICENSES/CC0-1.0.txt). It logs `SWITCH2MOBILE_GUEST_OK` and exits. A blank screen is expected. |
+On an earlier Android preview, choose **Catalog sources → Refresh the current catalog** to get this list. On iOS, choose **Homebrew Library → Switch2Mobile catalog** and refresh the catalog.
 
-## Android play check
+## Games
 
-![2048 running with the touch controls and three tiles on the board](../assets/mobile/2048-android.png)
+18 homebrew games with Android launch checks.
 
-On an Android 16 ARM64 emulator with SwiftShader, tapping B started a round of 2048. A tap on the left D-pad moved two tiles and spawned a third. This verifies rendering and that input on this configuration. The game and its artwork belong to their respective authors. [2048 port and credits](https://github.com/BernardoGiordano/2048/tree/d282ee4e5e77475b33606c7b994ad2629d78c795)
+| Game | NRO download | Source and credits |
+| --- | ---: | --- |
+| 2048 | [1.3 MiB](https://github.com/BernardoGiordano/2048/releases/download/1.1.0/2048.nro) | [MIT](https://github.com/BernardoGiordano/2048/tree/d282ee4e5e77475b33606c7b994ad2629d78c795) |
+| Bouncy Brawl | [20.5 MiB](https://github.com/TechMaster85/bouncy_brawl/releases/download/release/bouncy_brawl.nro) | [GPL-3.0](https://github.com/TechMaster85/bouncy_brawl/tree/e560d4777aaf26998f213c0f9d83189d54f6c204) |
+| Brick Game 9999-in-1 | [10.9 MiB](https://github.com/Chrscool8/Brick-Game-9999-in-1-for-Switch/releases/download/v0.012/Brick-Game-9999-in-1.nro) | [Zlib](https://github.com/Chrscool8/Brick-Game-9999-in-1-for-Switch/tree/4ad4e5c6f88aa77104bf9d5448ad3ca7ab6d4c5e) |
+| Button Break | [298 KiB](https://raw.githubusercontent.com/StrongEnough295/ButtonBreakSwitch/2b03e5d7b1fd140d7a426de534876dd4aa1a04ce/ButtonBreakSwitch.nro) | [MIT](https://github.com/StrongEnough295/ButtonBreakSwitch/tree/2b03e5d7b1fd140d7a426de534876dd4aa1a04ce) |
+| Evolution Saved Me | [23.4 MiB](https://github.com/Manurocker95/Evolution-Saved-Me-NX/releases/download/1.0/Evolution_Saved_Me_NX.nro) | [GPL-3.0](https://github.com/Manurocker95/Evolution-Saved-Me-NX/tree/7a35c44301e1f81786113c62e835229bd31b5ce9) |
+| Fifteen NX | [22.7 MiB](https://github.com/Manurocker95/FifteenNX/releases/download/1.0/Fifteen_NX.nro) | [GPL-3.0](https://github.com/Manurocker95/FifteenNX/tree/bc98ea2e98b48d0e9a82f9e82aaf1ba824efdf37) |
+| Mice Breeder | [215 KiB](https://github.com/ELY3M/Mice-Breeder-for-switch/releases/download/09-22-2026-01.51.03.AM/Mice-Breeder-for-switch.nro) | [MIT](https://github.com/ELY3M/Mice-Breeder-for-switch/tree/f6529e19f3d32921afa44a68821c0e46e2d299eb) |
+| Minesweeper NX | [106 KiB](https://raw.githubusercontent.com/sh3rlock97/MinesweeperNX/1e85178f4ac1467fc723d5a4e557a7fac34596aa/minesweeper.nro) | [MIT](https://github.com/sh3rlock97/MinesweeperNX/tree/1e85178f4ac1467fc723d5a4e557a7fac34596aa) |
+| NXoodles | [9.6 MiB](https://github.com/MrJPGames/Noodles-/releases/download/1.1/NXoodles.nro) | [GPL-3.0](https://github.com/MrJPGames/Noodles-/tree/e630aa9ce75f64201c2a9858bf7b0ff1200a2a2f) |
+| Pickr | [1.4 MiB](https://github.com/FlagBrew/Pickr/releases/download/1.1.1-1/Pickr.nro) | [MIT](https://github.com/BernardoGiordano/Pickr/tree/179a315287842fce1552fc2434aa74b47c53cfa4) |
+| Sandboxels NX | [12.3 MiB](https://github.com/souldbminerr/sandboxels-nx/releases/download/1.0.0/sandboxels.nro) | [GPL-2.0](https://github.com/souldbminerr/sandboxels-nx/tree/ed59cac0de8a18095bce12e38c1cecd23ea43434) |
+| Slay the Switch | [1.8 MiB](https://github.com/omueller5/SlayTheSwitch/releases/download/v1.0.0/slaytheswitch.nro) | [MIT](https://github.com/omueller5/SlayTheSwitch/tree/1b07f5d34a7e7f52f09bb9d323b5d0e9f57c516d) |
+| Snake NX | [7.3 MiB](https://github.com/abdelali221/SnakeNX/releases/download/1.1/SnakeNX.nro) | [MIT](https://github.com/abdelali221/SnakeNX/tree/0afc2b1b6117967ae948afac3260f691768040c7) |
+| Space Game NX | [742 KiB](https://github.com/vgmoose/space-nx/releases/download/1.1/spacenx.nro) | [MIT](https://github.com/vgmoose/spacenx/tree/d09ff27498a0baa2d4ab085ef3b4e3a9bc2fa75c) |
+| Switch Shot | [8.2 MiB](https://github.com/TricksterGuy/switch-shot/releases/download/0.1.1/switch-shot.nro) | [GPL-3.0](https://github.com/TricksterGuy/switch-shot/tree/24b2197bdbe3e5fe3eaa263d879b470bb579c353) |
+| T-Rekt NX | [24.1 MiB](https://github.com/Manurocker95/T-Rekt-NX/releases/download/1.1/T-Rekt_NX.nro) | [GPL-3.0](https://github.com/Manurocker95/T-Rekt-NX/tree/6fbadc7a9398419ea18cb906b7af694fa6ca0bf4) |
+| TIL NX | [23.0 MiB](https://github.com/Manurocker95/TIL_NX/releases/download/1.0/TIL_NX.nro) | [GPL-3.0](https://github.com/Manurocker95/TIL_NX/tree/b0d63eb03f1792d377ebe56d5ea3a0a4f3e93db0) |
+| What's in the Box NX | [13.4 MiB](https://github.com/Manurocker95/WhatsInTheBoxNX/releases/download/1.1/Whats_In_The_Box_NX.nro) | [GPL-3.0](https://github.com/Manurocker95/WhatsInTheBoxNX/tree/f9c828d663470b499e6d44d4c6b76a15ee90a8c6) |
 
-Mice Breeder also rendered on the same Android emulator. The on-screen A button advanced from the introduction to the first month and displayed inventory and funds. Both checks used software Vulkan. Physical-device performance and iOS gameplay remain unverified.
+## What we checked
 
-We also tested [Snakey NX 0.4.0](https://github.com/Teddy312/Snakey-NX/releases/tag/Snakey_NX-0.4.0). Its guest process exited before we observed a frame on this configuration, so the default catalog omits it.
+The [machine-readable catalog](./catalog.json) records the release URL, exact file size, SHA-256 and pinned project source for each game. Every NRO downloaded over HTTPS and matched its published size and hash.
 
-## Maintaining the feed
+The Android launch checks used **Switch2Mobile Legacy 0.1.0-preview.3** on a Xiaomi Pad 5 with Android 13 and the Adreno 640 Vulkan driver. The app opened the verified publisher files, and each listed game displayed its title screen, menu or game frame. This is a short launch check. The compatibility note for each title identifies the Android result. Full playthroughs and iOS gameplay are untested.
 
-The UTF-8 JSON document supports `version: 1` and a `games` array of up to 200 entries. The maximum feed size is 256 KiB. Each entry requires a nonempty `title` and an absolute HTTPS `url` for a single NRO of up to 256 MiB. Optional fields are `sha256`, `license`, `source` and `compatibility`. The built-in catalog provides all four for each entry.
+The catalog also includes [Switch2Mobile CPU Smoke](../examples/mobile-smoke/README.md), a CC0 diagnostic. It produces a blank screen, writes `SWITCH2MOBILE_GUEST_OK` and exits.
 
-To try a custom source without running a server, save this example as `my-games.json` and import it from Files or the Android system picker.
+The links lead to publisher assets and pinned source revisions. Each project's source license and separate artwork or music credits remain with the publisher. [Homebrew App Store index used for discovery](https://github.com/fortheusers/switch-hbas-repo)
+
+## Add your own catalog
+
+A UTF-8 catalog has `version: 1` and a `games` array of up to 200 entries. Its maximum size is 256 KiB. Each game needs a title and an absolute HTTPS link to a standalone NRO of up to 256 MiB. Optional fields are `size` in bytes, `sha256`, `license`, `source` and `compatibility`.
+
+Save this example as `my-games.json`, then use **Homebrew → Catalog sources → Add a local JSON catalog** to import it.
 
 ```json
 {
@@ -37,19 +58,14 @@ To try a custom source without running a server, save this example as `my-games.
 }
 ```
 
-1. Choose a publisher's versioned release asset or a commit-pinned raw file. Record its source and license. Credit separately licensed components.
-2. Record the SHA-256 of the complete file, including appended metadata. Distinguish verified gameplay from a successful download or launch.
-3. From the repository root, check metadata and run the offline tests:
+## Maintain the official feed
 
-   ```sh
-   python3 -I tools/mobile/check_catalog.py
-   python3 -I tools/mobile/test_catalog.py
-   ```
+1. Choose a versioned publisher release or commit-pinned raw NRO. Review the source license, asset credits and any file dependencies.
+2. Record the size and SHA-256 of the complete file. Launch it in Android and record the observed result for that version.
+3. Increase the official nonnegative integer `revision` whenever the list changes. Older apps ignore this field. Newer APKs use it to choose between their included list and any saved update.
+4. Run the metadata tests and verify every download from the repository root.
 
-4. Verify all current publisher files before shipping a catalog change:
-
-   ```sh
-   python3 -I tools/mobile/check_catalog.py --downloads
-   ```
-
-The download check streams each file and discards it after checking its header, declared image size and digest.
+```sh
+python3 -I tools/mobile/test_catalog.py
+python3 -I tools/mobile/check_catalog.py --downloads
+```

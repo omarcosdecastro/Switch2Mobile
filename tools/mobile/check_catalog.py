@@ -41,6 +41,8 @@ def read_games(stream):
     if (not isinstance(feed, dict) or type(feed.get("version")) is not int
             or feed["version"] != 1):
         raise ValueError("expected catalog version 1")
+    if "revision" in feed and (type(feed["revision"]) is not int or not 0 <= feed["revision"] <= 2**63 - 1):
+        raise ValueError("expected a nonnegative catalog revision")
     games = feed.get("games")
     if not isinstance(games, list) or len(games) > MAX_GAMES:
         raise ValueError("expected a list of up to 200 games")
@@ -58,6 +60,8 @@ def read_games(stream):
             if "sha256" in game and (not isinstance(game["sha256"], str)
                                      or not re.fullmatch("[a-fA-F0-9]{64}", game["sha256"])):
                 raise ValueError("expected a 64-character hexadecimal SHA-256")
+            if "size" in game and (type(game["size"]) is not int or not 0x80 <= game["size"] <= MAX_FILE):
+                raise ValueError("expected the download size in bytes")
         except ValueError as exc:
             raise ValueError(f"games[{index}]: {exc}") from exc
     return games
@@ -99,6 +103,8 @@ def main():
                 try:
                     with opener.open(game["url"], timeout=30) as stream:
                         size, digest = check_nro(stream, game.get("sha256"))
+                    if "size" in game and size != game["size"]:
+                        raise ValueError(f"expected {game['size']} bytes, received {size}")
                 except (OSError, ValueError) as exc:
                     raise ValueError(f"{game['title']}: {exc}") from exc
                 print(f"{game['title']}: {size} bytes, NRO0, {digest}")

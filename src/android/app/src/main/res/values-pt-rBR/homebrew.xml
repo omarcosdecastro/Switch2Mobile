@@ -4,6 +4,8 @@
     <string name="hb_add_game">Adicionar homebrew</string>
     <string name="hb_builtin">Catálogo Switch2Mobile</string>
     <string name="hb_empty">Este catálogo não tem jogos.</string>
+    <string name="hb_search">Buscar jogo neste catálogo</string>
+    <string name="hb_no_matches">Nenhum jogo corresponde à busca.</string>
     <string name="hb_local_nro">Importar arquivo NRO</string>
     <string name="hb_https_nro">Baixar um NRO por HTTPS</string>
     <string name="hb_open_json">Adicionar um catálogo JSON local</string>
@@ -11,6 +13,7 @@
     <string name="hb_refresh">Atualizar o catálogo atual</string>
     <string name="hb_open">Abrir</string>
     <string name="hb_download">Baixar</string>
+    <string name="hb_download_size">Tamanho do download %1$s</string>
     <string name="hb_imported">Homebrew adicionado. Selecione-o em Jogos para jogar.</string>
     <string name="hb_error">Falha na importação</string>
     <string name="hb_manage">Gerenciar jogos importados</string>

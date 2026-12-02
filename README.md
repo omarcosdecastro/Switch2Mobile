@@ -3,7 +3,7 @@
 
 # Switch2Mobile
 
-## [⬇ Download the Android APK](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.2/Switch2Mobile-Android-arm64.apk)
+## [⬇ Download the Android APK](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.3/Switch2Mobile-Android-arm64.apk)
 
 **Android 13 or later · ARM64 · signed debug preview**
 
@@ -25,7 +25,9 @@ The [recorded guest output](./docs/mobile-checks.json) includes each test file�
 
 ## Download games or bring your own
 
-On Android, open **Games → Homebrew**. On iOS, open **Homebrew Library → Switch2Mobile catalog**. The catalog lists **2048**, **Mice Breeder** and a small diagnostic. Select a title to review its publisher and compatibility note, then choose **Download**. Open your saved copy when you want to play.
+The catalog offers 18 homebrew games, including **Sandboxels NX**, **Slay the Switch** and **2048**. On Android, open **Games → Homebrew** and search for a game. Select a title to see its download size, publisher and compatibility note. Tap **Download**, then open the saved title in **Games**. The app downloads only the title you confirm. On iOS, the same catalog is under **Homebrew Library → Switch2Mobile catalog**.
+
+Already using an earlier preview? Choose **Homebrew → Catalog sources → Refresh the current catalog**. [Browse the games and their Android test results](./library/README.md)
 
 For your own collection, add a local NRO or paste a direct HTTPS link. You can also add a local JSON catalog or subscribe to its HTTPS address. The built-in catalog checks each download against its published SHA-256. [Games and source format](./library/README.md)
 
@@ -37,7 +39,7 @@ For your own collection, add a local NRO or paste a direct HTTPS link. You can a
 
 | Android · homebrew catalog | iOS Simulator · available games |
 | --- | --- |
-| ![Homebrew catalog with 2048, Mice Breeder and the CPU smoke test](assets/mobile/android-library.png) | ![iOS homebrew catalog with publisher compatibility notes](assets/mobile/ios-library.png) |
+| ![Search and select a game from the Switch2Mobile catalog on Android](assets/mobile/android-library.png) | ![iOS homebrew catalog with publisher compatibility notes](assets/mobile/ios-library.png) |
 
 ## Controls and effects
 
