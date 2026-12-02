@@ -58,7 +58,7 @@ ProfileManager::ProfileManager() {
 
     // Create an user if none are present
     if (user_count == 0) {
-        CreateNewUser(UUID::MakeRandom(), "Eglantine");
+        CreateNewUser(UUID::MakeRandom(), "Switch2Mobile");
         WriteUserSaveFile();
     }
 

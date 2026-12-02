@@ -11,10 +11,35 @@ add_executable(eglantine-ios MACOSX_BUNDLE
     app.mm
     controller.cpp
     homebrew.mm
+    library.mm
+    library_transfer.mm
+    library_controller.mm
+    ${PROJECT_SOURCE_DIR}/library/catalog.json
     session.mm
 )
+set_source_files_properties(${PROJECT_SOURCE_DIR}/library/catalog.json PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+string(TOLOWER "${EGLANTINE_IOS_PLATFORM}" icon_platform)
+set(icon_dir "${CMAKE_CURRENT_BINARY_DIR}/AppIcons")
+set(icon_resources
+    "${icon_dir}/Assets.car"
+    "${icon_dir}/AppIcon60x60@2x.png"
+    "${icon_dir}/AppIcon76x76@2x~ipad.png"
+)
+add_custom_command(OUTPUT ${icon_resources}
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${icon_dir}"
+    COMMAND xcrun actool --compile "${icon_dir}" --platform "${icon_platform}"
+        --minimum-deployment-target "${CMAKE_OSX_DEPLOYMENT_TARGET}"
+        --target-device iphone --target-device ipad --app-icon AppIcon
+        --output-partial-info-plist "${icon_dir}/IconInfo.plist" "${CMAKE_CURRENT_SOURCE_DIR}/Assets.xcassets"
+    DEPENDS Assets.xcassets/Contents.json Assets.xcassets/AppIcon.appiconset/Contents.json
+        "${PROJECT_SOURCE_DIR}/assets/mobile/app-icon.png"
+    VERBATIM
+)
+set_source_files_properties(${icon_resources} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+target_sources(eglantine-ios PRIVATE ${icon_resources})
+
 set_target_properties(eglantine-ios PROPERTIES
-    OUTPUT_NAME EglantineMobile
+    OUTPUT_NAME Switch2Mobile
     LINKER_LANGUAGE OBJCXX
     OBJCXX_STANDARD 23
     OBJCXX_STANDARD_REQUIRED ON

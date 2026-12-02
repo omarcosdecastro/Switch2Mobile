@@ -22,6 +22,9 @@ import androidx.core.view.doOnPreDraw
 import androidx.core.view.updatePadding
 import androidx.core.widget.doOnTextChanged
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceManager
@@ -76,6 +79,15 @@ class GamesFragment : Fragment() {
         PreferenceManager.getDefaultSharedPreferences(YuzuApplication.appContext)
 
     private lateinit var mainActivity: MainActivity
+    private val browseHomebrew =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == android.app.Activity.RESULT_OK) {
+                lifecycleScope.launch {
+                    gamesViewModel.isReloading.first { !it }
+                    gamesViewModel.reloadGames(true)
+                }
+            }
+        }
     private val getGamesDirectory =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { result ->
             if (result != null) {
@@ -182,6 +194,9 @@ class GamesFragment : Fragment() {
 
         updateButtonsVisibility()
 
+        binding.homebrew.setOnClickListener {
+            browseHomebrew.launch(Intent(requireContext(), org.yuzu.yuzu_emu.homebrew.HomebrewActivity::class.java))
+        }
         binding.addDirectory.setOnClickListener {
             getGamesDirectory.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).data)
         }

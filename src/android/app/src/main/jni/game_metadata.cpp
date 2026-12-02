@@ -26,7 +26,7 @@ static RomMetadata CacheRomMetadata(const std::string& path) {
     auto& instance = EmulationSession::GetInstance();
     const auto file = Core::GetGameFileFromPath(instance.System().GetFilesystem(), path);
     if (auto loader = Loader::GetLoader(instance.System(), file, 0, 0); loader) {
-        RomMetadata entry;
+        RomMetadata entry{};
         loader->ReadTitle(entry.title);
         loader->ReadProgramId(entry.programId);
         loader->ReadIcon(entry.icon);
@@ -80,6 +80,10 @@ jboolean Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getIsValid(JNIEnv* env, jobj
                  file_type == Loader::FileType::NSZ || file_type == Loader::FileType::XCZ) &&
                 !Loader::IsBootableGameContainer(file, file_type))
                 return false;
+            if (file_type == Loader::FileType::NRO) {
+                // NROs without a NACP have no title ID.
+                return true;
+            }
             u64 program_id = 0;
             return loader->ReadProgramId(program_id) == Loader::ResultStatus::Success;
         }

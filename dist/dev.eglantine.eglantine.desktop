@@ -7,9 +7,9 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Eglantine
+Name=Switch2Mobile
 GenericName=Switch Emulator
-Comment=Multiplatform FOSS Switch 1 emulator written in C++, derived from Yuzu and Sudachi
+Comment=Open homebrew with the desktop emulator frontend
 Icon=dev.eglantine.eglantine
 TryExec=eglantine
 Exec=eglantine %f

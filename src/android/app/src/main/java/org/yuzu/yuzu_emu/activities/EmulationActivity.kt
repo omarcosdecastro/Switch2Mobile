@@ -842,9 +842,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         private var processSessionGame: Game? = null
 
         fun stopForegroundService(activity: Activity) {
-            val startIntent = Intent(activity, ForegroundService::class.java)
-            startIntent.action = ForegroundService.ACTION_STOP
-            activity.startForegroundService(startIntent)
+            activity.stopService(Intent(activity, ForegroundService::class.java))
         }
 
         fun launch(activity: AppCompatActivity, game: Game) {

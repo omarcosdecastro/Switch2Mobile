@@ -30,6 +30,11 @@ plugins {
 val autoVersion = (((System.currentTimeMillis() / 1000) - 1451606400) / 10).toInt()
 
 val edenDir = project(":Eden").projectDir
+val catalogAssetDir = layout.buildDirectory.dir("generated/homebrewAssets")
+val catalogAssets = tasks.register<Sync>("copyHomebrewCatalog") {
+    from(edenDir.resolve("library/catalog.json"))
+    into(catalogAssetDir)
+}
 
 @Suppress("UnstableApiUsage")
 android {
@@ -38,6 +43,7 @@ android {
     compileSdkVersion = "android-36"
     ndkVersion = "28.2.13676358"
 
+    val mobileVersionName = providers.gradleProperty("mobileVersionName").orNull
     val isNightly =
         providers.gradleProperty("nightly").orNull?.toBooleanStrictOrNull() ?: false
 
@@ -67,7 +73,7 @@ android {
         applicationId = "io.github.omarcosdecastro.eglantine"
         minSdk = 24
         targetSdk = 36
-        versionName = getGitVersion()
+        versionName = mobileVersionName ?: getGitVersion()
         versionCode = autoVersion
 
         externalNativeBuild {
@@ -155,7 +161,7 @@ android {
 
             manifestPlaceholders += mapOf("appNameSuffix" to " Debug Release")
 
-            versionNameSuffix = "-relWithDebInfo"
+            if (mobileVersionName == null) versionNameSuffix = "-relWithDebInfo"
             applicationIdSuffix = ".relWithDebInfo"
             isJniDebuggable = true
         }
@@ -166,7 +172,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             isDebuggable = true
             isJniDebuggable = true
-            versionNameSuffix = "-debug"
+            if (mobileVersionName == null) versionNameSuffix = "-debug"
             applicationIdSuffix = ".debug"
 
             manifestPlaceholders += mapOf("appNameSuffix" to " Debug")
@@ -246,11 +252,14 @@ android {
 
     sourceSets {
         named("main") {
+            assets.srcDir(catalogAssetDir)
             java.srcDir("${edenDir}/externals/generated/sdl/java")
             kotlin.srcDir("${edenDir}/externals/generated/sdl/java")
         }
     }
 }
+
+tasks.named("preBuild") { dependsOn(catalogAssets) }
 
 androidComponents.onVariants { variant ->
     val taskSuffix = variant.name.replaceFirstChar { it.uppercaseChar() }

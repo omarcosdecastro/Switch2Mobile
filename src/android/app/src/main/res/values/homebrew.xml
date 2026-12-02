@@ -1,0 +1,22 @@
+<resources>
+    <string name="hb_catalog">Homebrew</string>
+    <string name="hb_sources">Catalog sources</string>
+    <string name="hb_add_game">Add homebrew</string>
+    <string name="hb_builtin">Switch2Mobile catalog</string>
+    <string name="hb_empty">This catalog has no games.</string>
+    <string name="hb_local_nro">Import an NRO file</string>
+    <string name="hb_https_nro">Download an NRO from HTTPS</string>
+    <string name="hb_open_json">Add a local JSON catalog</string>
+    <string name="hb_add_url">Add an HTTPS catalog</string>
+    <string name="hb_refresh">Refresh the current catalog</string>
+    <string name="hb_open">Open</string>
+    <string name="hb_download">Download</string>
+    <string name="hb_imported">Homebrew added. Select it in Games to play.</string>
+    <string name="hb_error">Import failed</string>
+    <string name="hb_manage">Manage imported games</string>
+    <string name="hb_remove_source">Remove the current catalog</string>
+    <string name="hb_remove_source_note">Remove this saved catalog? Imported games will stay in Games.</string>
+    <string name="hb_remove_copy_note">Remove the imported copy from Games? The original file and save data are kept.</string>
+    <string name="hb_no_copies">No imported games.</string>
+    <string name="hb_remove">Remove</string>
+</resources>

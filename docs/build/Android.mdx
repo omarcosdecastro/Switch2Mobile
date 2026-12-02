@@ -27,6 +27,8 @@ export ANDROID_SDK_ROOT=/path/to/android/sdk
 export ANDROID_NDK_ROOT=/path/to/android/sdk/ndk/28.2.13676358
 ```
 
+After editing artwork in `assets/mobile/`, run `sh tools/update-icons.sh` from the repository root with Python 3 and Pillow installed. This refreshes the Android launcher, splash, notification, TV and default profile artwork.
+
 Run a Gradle task from `src/android`. For example:
 
 ```sh
@@ -42,9 +44,21 @@ adb install -r app/build/outputs/apk/mainline/debug/app-mainline-debug.apk
 
 Grant folder access through the system picker. The library scans folders for supported homebrew and game formats, including `.nro` and `.nup`.
 
-Use `assemble<Flavor><BuildType>` for another combination. Pass additional CMake arguments using the Gradle property `YUZU_ANDROID_ARGS`.
+Use `assemble<Flavor><BuildType>` for another combination. Pass additional CMake arguments using the Gradle property `YUZU_ANDROID_ARGS`. Set `-PmobileVersionName=0.1.0-preview.1` to give the APK an explicit display version. Without this property, Gradle derives the version from Git and the build type.
 
 The APK is written under `app/build/outputs/apk/<flavor>/<buildType>/`. Bundle tasks (`bundle<Flavor><BuildType>`) write AABs under `app/build/outputs/bundle/<flavor><buildType>/`. The generated `copy<Flavor><BuildType>Outputs` task copies both artifacts, when built, into the repository's `artifacts/` directory.
+
+## Add homebrew to Games
+
+1. Open **Games > Homebrew** to see the catalog included with the APK.
+2. Select a title to inspect its download URL, source, license and compatibility notes when available.
+3. Tap **Download**. The app verifies the NRO header, size and any catalog SHA-256. Select the imported game in **Games** to launch it.
+4. For your own game, use **Add homebrew** and select a local NRO or enter its HTTPS URL.
+5. Under **Catalog sources**, add a local JSON document or an HTTPS catalog. Saved catalogs can be reopened offline. Select **Refresh the current catalog** to fetch the selected HTTPS catalog again.
+
+**Catalog sources > Remove the current catalog** removes a selected custom source. **Add homebrew > Manage imported games** removes a selected imported copy after confirmation. The original file and save data remain available.
+
+The app keeps imported games in its `homebrew-games` folder. Duplicate downloads with the same SHA-256 reuse the saved game. NRO files may be up to 256 MiB. Catalogs may be up to 256 KiB with 200 entries. See the [catalog format](https://github.com/omarcosdecastro/Switch2Mobile/blob/mobile/library/README.md).
 
 ## Build variants
 

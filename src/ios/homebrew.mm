@@ -49,6 +49,13 @@ bool IsHomebrew(NSURL* url, NSError** error) {
         *error = ImportError(NSLocalizedString(@"The file does not contain a valid NRO header.", nil));
         return false;
     }
+    std::uint32_t declaredSize = 0;
+    std::memcpy(&declaredSize, static_cast<const std::uint8_t*>(header.bytes) + 0x18, sizeof(declaredSize));
+    declaredSize = CFSwapInt32LittleToHost(declaredSize);
+    if (declaredSize < NroHeaderBytes || declaredSize > size.unsignedLongLongValue) {
+        *error = ImportError(NSLocalizedString(@"The NRO declares an invalid image size.", nil));
+        return false;
+    }
     return true;
 }
 

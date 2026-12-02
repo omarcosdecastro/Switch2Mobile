@@ -1,16 +1,16 @@
 {
   "fill" : {
-    "automatic-gradient" : "srgb:0.00000,0.00000,0.00000,1.00000"
+    "automatic-gradient" : "srgb:0.06275,0.14118,0.16471,1.00000"
   },
   "groups" : [
     {
       "layers" : [
         {
           "fill" : "none",
-          "image-name" : "dev.eden_emu.eden.svg",
-          "name" : "dev.eden_emu.eden",
+          "image-name" : "mark.svg",
+          "name" : "Switch2Mobile",
           "position" : {
-            "scale" : 1.8,
+            "scale" : 5.5,
             "translation-in-points" : [
               0,
               0
@@ -20,11 +20,11 @@
       ],
       "shadow" : {
         "kind" : "neutral",
-        "opacity" : 0.5
+        "opacity" : 0.12
       },
       "translucency" : {
         "enabled" : true,
-        "value" : 0.5
+        "value" : 0.0
       }
     }
   ],

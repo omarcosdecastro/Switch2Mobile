@@ -84,6 +84,11 @@ object GameHelper {
         }
         NativeConfig.setGameDirs(gameDirs.toTypedArray())
 
+        val existingPaths = games.mapTo(mutableSetOf()) { it.path }
+        org.yuzu.yuzu_emu.homebrew.HomebrewImport.games(context).forEach { uri ->
+            if (existingPaths.add(uri.toString())) getGame(uri, true, false)?.let(games::add)
+        }
+
         // Cache list of games found on disk
         val serializedGames = mutableSetOf<String>()
         games.forEach {
@@ -280,7 +285,7 @@ object GameHelper {
 
         // If the game's ID field is empty, use the filename without extension.
         if (programId.isEmpty()) {
-            programId = name.substring(0, name.lastIndexOf("."))
+            programId = FileUtil.getFilename(uri).substringBeforeLast('.')
         }
 
         val newGame = Game(

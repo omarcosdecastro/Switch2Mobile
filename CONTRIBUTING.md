@@ -2,7 +2,7 @@
 
 Players can contribute a reproducible homebrew test, translation or documentation fix. The mobile fork and upstream project have separate issue trackers.
 
-- Support upstream Eglantine on [OpenCollective](https://opencollective.com/eglantine-community)
+- Support the upstream developers on [OpenCollective](https://opencollective.com/eglantine-community)
 - Join the upstream [Discord](https://discord.gg/eglantine) community
 - Submit [bug reports or feature requests](https://github.com/omarcosdecastro/Switch2Mobile/issues)
 - Improve documentation or share reproducible testing results
@@ -10,7 +10,7 @@ Players can contribute a reproducible homebrew test, translation or documentatio
 
 ## Code Contributions
 
-Eglantine is free, open-source, copyleft software, licensed under the terms of the [GPLv3](https://www.gnu.org/licenses/gpl-3.0.en.html). You would do well to familiarize yourself with the GPL, [its FAQ](https://www.gnu.org/licenses/gpl-faq.html), and [free software as a concept](https://www.gnu.org/philosophy/free-sw.html) before contributing. If these terms are not acceptable to you, then you shouldn't contribute.
+Switch2Mobile is free, open-source, copyleft software, licensed under the terms of the [GPLv3](https://www.gnu.org/licenses/gpl-3.0.en.html). You would do well to familiarize yourself with the GPL, [its FAQ](https://www.gnu.org/licenses/gpl-faq.html), and [free software as a concept](https://www.gnu.org/philosophy/free-sw.html) before contributing. If these terms are not acceptable to you, then you shouldn't contribute.
 
 ### Policies
 
@@ -48,4 +48,4 @@ Before opening a pull request, make sure your branch is up-to-date with the bran
 
 Alongside the other contribution methods listed up top, you can also choose to contribute through documentation, organization, or community guides. These can be done either through the code contribution methods described above, or created externally and shared via our Discord community.
 
-If you have an external tool/page that you believe would be handy to integrate/link into Eglantine, please discuss it with the developers on [Discord](https://discord.gg/XkS5NVPTUY). **Do not submit vibe-coded or AI generated tools or applications**.
+If you have an external tool/page that you believe would be handy to integrate into Switch2Mobile, please discuss it with the developers on [Discord](https://discord.gg/XkS5NVPTUY). **Do not submit vibe-coded or AI generated tools or applications**.

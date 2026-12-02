@@ -23,8 +23,6 @@ import org.yuzu.yuzu_emu.activities.EmulationActivity
 class ForegroundService : Service() {
     companion object {
         const val EMULATION_RUNNING_NOTIFICATION = 0x1000
-
-        const val ACTION_STOP = "stop"
     }
 
     private fun showRunningNotification() {
@@ -57,17 +55,6 @@ class ForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            try {
-                NotificationManagerCompat.from(this).cancel(EMULATION_RUNNING_NOTIFICATION)
-                stopForeground(STOP_FOREGROUND_REMOVE)
-            } catch (e: Exception) {
-                Log.error("Failed to stop foreground service")
-            }
-            stopSelfResult(startId)
-            return START_NOT_STICKY
-        }
-
         if (intent != null) {
             showRunningNotification()
         }

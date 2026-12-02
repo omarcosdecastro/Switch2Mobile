@@ -25,6 +25,7 @@
 #include "input_common/main.h"
 #include "ios/controller.h"
 #include "ios/homebrew.h"
+#include "ios/library_controller.h"
 #include "ios/session.h"
 
 namespace {
@@ -100,6 +101,7 @@ InputCommon::InputSubsystem& Inputs() {
     UILabel* _status;
     UIButton* _openButton;
     UIButton* _stopButton;
+    UIButton* _libraryButton;
     GameSurface* _surface;
     CADisplayLink* _inputTimer;
     BOOL _paused;
@@ -124,6 +126,12 @@ InputCommon::InputSubsystem& Inputs() {
     _openButton.accessibilityIdentifier = @"open-homebrew";
     [_openButton addTarget:self action:@selector(chooseHomebrew) forControlEvents:UIControlEventTouchUpInside];
 
+    UIButtonConfiguration* library = [UIButtonConfiguration borderedButtonConfiguration];
+    library.title = NSLocalizedString(@"Homebrew Library", nil);
+    _libraryButton = [UIButton buttonWithConfiguration:library primaryAction:nil];
+    _libraryButton.accessibilityIdentifier = @"homebrew-library";
+    [_libraryButton addTarget:self action:@selector(showLibrary) forControlEvents:UIControlEventTouchUpInside];
+
     UIButtonConfiguration* stop = [UIButtonConfiguration borderedButtonConfiguration];
     stop.title = NSLocalizedString(@"Stop", nil);
     _stopButton = [UIButton buttonWithConfiguration:stop primaryAction:nil];
@@ -138,7 +146,7 @@ InputCommon::InputSubsystem& Inputs() {
     CAMetalLayer* layer = (CAMetalLayer*)_surface.layer;
     layer.drawableSize = CGSizeMake(1280, 720);
 
-    UIStackView* controls = [[UIStackView alloc] initWithArrangedSubviews:@[_status, _openButton, _stopButton]];
+    UIStackView* controls = [[UIStackView alloc] initWithArrangedSubviews:@[_status, _openButton, _libraryButton, _stopButton]];
     controls.axis = UILayoutConstraintAxisVertical;
     controls.spacing = 12;
     controls.translatesAutoresizingMaskIntoConstraints = NO;
@@ -161,6 +169,16 @@ InputCommon::InputSubsystem& Inputs() {
         [_surface.widthAnchor constraintEqualToAnchor:_surface.heightAnchor multiplier:16.0 / 9.0],
         surfaceWidth,
     ]];
+}
+
+- (void)showLibrary {
+    LibraryController* library = [[LibraryController alloc] init];
+    __weak HomebrewController* owner = self;
+    library.openGame = ^(NSURL* url) {
+        [owner.navigationController popToRootViewControllerAnimated:NO];
+        [owner openHomebrew:url];
+    };
+    [self.navigationController pushViewController:library animated:YES];
 }
 
 - (void)chooseHomebrew {
@@ -194,6 +212,7 @@ InputCommon::InputSubsystem& Inputs() {
     [self updateController:YES];
     session->SetPaused(_paused);
     _openButton.hidden = YES;
+    _libraryButton.hidden = YES;
     _stopButton.hidden = NO;
     _stopButton.enabled = YES;
     _status.text = NSLocalizedString(@"Opening homebrew…", nil);
@@ -246,6 +265,7 @@ InputCommon::InputSubsystem& Inputs() {
     _session.reset();
     _stopButton.hidden = YES;
     _openButton.hidden = NO;
+    _libraryButton.hidden = NO;
     _status.text = status ?: NSLocalizedString(@"Could not open homebrew.", nil);
     UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, _status.text);
 }
@@ -357,6 +377,7 @@ InputCommon::InputSubsystem& Inputs() {
 - (void)scene:(UIScene*)scene openURLContexts:(NSSet<UIOpenURLContext*>*)contexts {
     NSURL* url = contexts.anyObject.URL;
     if (url) {
+        [_controller.navigationController popToRootViewControllerAnimated:NO];
         [_controller openHomebrew:url];
     }
 }

@@ -6,7 +6,10 @@
 # SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Updates main icons for eden
+# Use the shared fork artwork unless a historical variation is explicitly selected.
+if [ -z "${VARIATION:-}" ]; then
+    exec python3 tools/mobile/update_brand_icons.py
+fi
 
 which magick || exit
 which optipng || exit

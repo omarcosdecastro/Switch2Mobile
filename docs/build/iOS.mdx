@@ -12,6 +12,8 @@ The CPU uses Dynarmic and guest page tables on hosts with 16 KB pages.
 
 Use an Apple Silicon Mac with Xcode, CMake 3.31 or newer, Ninja, Autoconf and `glslangValidator`.
 
+Xcode’s `actool` compiles the shared `assets/mobile/app-icon.png` into the iPhone and iPad bundle during the build.
+
 ```sh
 sdk=iphonesimulator
 build_root="$(mktemp -d "${TMPDIR:-/tmp}/eglantine-ios.XXXXXX")"
@@ -28,9 +30,21 @@ cmake -S . -B "$build_root/$sdk" -G Ninja \
 cmake --build "$build_root/$sdk" --target eglantine-ios --parallel 5
 ```
 
-Keep the build and dependency paths free of spaces for OpenSSL's build scripts. For an unsigned device build, repeat with `sdk=iphoneos` and the same build root. The app bundle is `$build_root/$sdk/bin/EglantineMobile.app`. Use your own Xcode development signing to install an iPhone or iPad build.
+Keep the build and dependency paths free of spaces for OpenSSL's build scripts. For an unsigned device build, repeat with `sdk=iphoneos` and the same build root. The app bundle is `$build_root/$sdk/bin/Switch2Mobile.app`. Use your own Xcode development signing to install an iPhone or iPad build.
 
-## Run
+## Homebrew Library
+
+**Homebrew Library** lists saved games, catalogs and import options. The app includes a snapshot of the Switch2Mobile catalog. Tap its refresh button to fetch the current catalog over HTTPS.
+
+1. Open **Homebrew Library** and select **Switch2Mobile catalog**.
+2. Select a game to read its compatibility, license and download address. Tap **Download** to save it.
+3. Return to **Homebrew Library** and tap its entry under **Saved on this device** to start the session.
+
+Use **Import NRO from Files** or **Download NRO from URL** to save a single game. The app checks the NRO header, declared image size and 256 MiB limit. Catalog downloads also check SHA-256 when the entry supplies a checksum. Identical files share one saved copy.
+
+Use **Import catalog from Files** to save a local JSON snapshot or **Add catalog URL** to save a remote catalog. Each source uses the [catalog format](https://github.com/omarcosdecastro/Switch2Mobile/blob/mobile/library/README.md). Feed limits are 256 KiB and 200 games. Downloads and redirects require HTTPS. The library keeps saved games and successful catalog imports in Application Support across launches. Swipe left on a saved game or custom catalog, select **Delete**, then confirm **Remove**. Removing a library copy preserves the original Files document.
+
+## Run a file directly
 
 1. Open **Switch2Mobile** and select **Open Homebrew**.
 2. Choose an original or authorized `.nro` file in Files.
@@ -44,7 +58,7 @@ With a Simulator booted, copy your homebrew fixture into the app's Documents fol
 
 ```sh
 bundle=io.github.omarcosdecastro.eglantine
-xcrun simctl install booted "$build_root/iphonesimulator/bin/EglantineMobile.app"
+xcrun simctl install booted "$build_root/iphonesimulator/bin/Switch2Mobile.app"
 container="$(xcrun simctl get_app_container booted "$bundle" data)"
 mkdir -p "$container/Documents"
 cp /path/to/fixture.nro "$container/Documents/fixture.nro"

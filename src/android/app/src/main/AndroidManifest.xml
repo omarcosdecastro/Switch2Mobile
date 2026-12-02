@@ -69,6 +69,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
         </activity>
 
         <activity
+            android:name="org.yuzu.yuzu_emu.homebrew.HomebrewActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Yuzu.Main" />
+
+        <activity
             android:name="org.yuzu.yuzu_emu.features.settings.ui.SettingsActivity"
             android:theme="@style/Theme.Yuzu.Main"
             android:label="@string/preferences_settings"/>

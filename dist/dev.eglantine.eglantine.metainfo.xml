@@ -13,10 +13,10 @@ SPDX-License-Identifier: CC0-1.0
 <component type="desktop-application">
   <id>dev.eglantine.eglantine</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <name>Eglantine</name>
+  <name>Switch2Mobile</name>
   <summary>Nintendo Switch emulator</summary>
   <description>
-    <p>Eden is a free and open-source (FOSS) Switch 1 emulator started by developer Camille LaVey. Written in C++, with builds for Windows, Linux, macOS, Android, FreeBSD and more.</p>
+    <p>Open Switch homebrew using the desktop frontend of Switch2Mobile.</p>
   </description>
   <categories>
     <category>Game</category>
@@ -26,15 +26,11 @@ SPDX-License-Identifier: CC0-1.0
     <keyword>switch</keyword>
     <keyword>emulator</keyword>
   </keywords>
-  <url type="homepage">https://eden-emu.dev/</url>
-  <url type="bugtracker">https://git.eden-emu.dev/eden-emu/eden/issues</url>
-  <url type="faq">https://eden-emu.dev/about</url>
-  <url type="help">https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/README.md</url>
-  <url type="donation">https://liberapay.com/crueter</url>
-  <url type="translate">https://explore.transifex.com/edenemu/eden-emulator</url>
-  <url type="contact">https://discord.gg/HstXbPch7X</url>
-  <url type="vcs-browser">https://git.eden-emu.dev</url>
-  <url type="contribute">https://git.eden-emu.dev/eden-emu/eden</url>
+  <url type="homepage">https://github.com/omarcosdecastro/Switch2Mobile</url>
+  <url type="bugtracker">https://github.com/omarcosdecastro/Switch2Mobile/issues</url>
+  <url type="help">https://github.com/omarcosdecastro/Switch2Mobile/blob/mobile/README.md</url>
+  <url type="vcs-browser">https://github.com/omarcosdecastro/Switch2Mobile</url>
+  <url type="contribute">https://github.com/omarcosdecastro/Switch2Mobile/blob/mobile/CONTRIBUTING.md</url>
   <launchable type="desktop-id">dev.eglantine.eglantine.desktop</launchable>
   <provides>
     <binary>eglantine</binary>
@@ -53,6 +49,6 @@ SPDX-License-Identifier: CC0-1.0
     <memory>16384</memory>
   </recommends>
   <project_license>GPL-3.0-or-later</project_license>
-  <developer_name>Eden Emulator Team</developer_name>
+  <developer_name>Switch2Mobile contributors</developer_name>
   <content_rating type="oars-1.0"/>
 </component>
