@@ -7,15 +7,15 @@
       "sha256": "cd7e7f343830920196590d99c82a9f1ab8a375eeaeb943fa6c671aa68250a20d",
       "license": "MIT (game source)",
       "source": "https://github.com/BernardoGiordano/2048/tree/d282ee4e5e77475b33606c7b994ad2629d78c795",
-      "compatibility": "Mobile gameplay unverified."
+      "compatibility": "Android 16 emulator: board rendered; touch input started a round, moved tiles and spawned a new tile. iOS gameplay unverified."
     },
     {
-      "title": "Snakey NX",
-      "url": "https://github.com/Teddy312/Snakey-NX/releases/download/Snakey_NX-0.4.0/Snakey_NX.nro",
-      "sha256": "ecacb34c33afbbfa3ab457d33a7ce157e6ac65168122a895fba4eb5aebfdc469",
-      "license": "MIT (game source). Music by Eric Matyas, soundimage.org.",
-      "source": "https://github.com/Teddy312/Snakey-NX/tree/ca3a8ca83845f140de4d1db31831f48a14927b2f",
-      "compatibility": "Mobile gameplay unverified."
+      "title": "Mice Breeder",
+      "url": "https://github.com/ELY3M/Mice-Breeder-for-switch/releases/download/09-22-2026-01.51.03.AM/Mice-Breeder-for-switch.nro",
+      "sha256": "5c160aaa087c68088d8ee4e91f232f02d74b1b7d06bfa33a8930cd62dee7ace9",
+      "license": "MIT (game source)",
+      "source": "https://github.com/ELY3M/Mice-Breeder-for-switch/tree/f6529e19f3d32921afa44a68821c0e46e2d299eb",
+      "compatibility": "Android 16 emulator: title rendered; touch A advanced to month one, showing inventory and funds. iOS gameplay unverified."
     },
     {
       "title": "Switch2Mobile CPU Smoke",
