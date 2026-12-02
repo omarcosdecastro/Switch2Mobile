@@ -373,6 +373,8 @@ InputCommon::InputSubsystem& Inputs() {
     [self.window makeKeyAndVisible];
     if (options.URLContexts.count) {
         [self scene:scene openURLContexts:options.URLContexts];
+    } else if ([NSProcessInfo.processInfo.arguments containsObject:@"--cpu-check"]) {
+        [_controller runCPUCheck];
     }
 #if TARGET_OS_SIMULATOR
     else {

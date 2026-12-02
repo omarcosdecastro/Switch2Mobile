@@ -30,7 +30,21 @@ cmake -S . -B "$build_root/$sdk" -G Ninja \
 cmake --build "$build_root/$sdk" --target eglantine-ios --parallel 5
 ```
 
-Keep the build and dependency paths free of spaces for OpenSSL's build scripts. For an unsigned device build, repeat with `sdk=iphoneos` and the same build root. The app bundle is `$build_root/$sdk/bin/Switch2Mobile.app`. Use your own Xcode development signing to install an iPhone or iPad build.
+Keep the build and dependency paths free of spaces for OpenSSL's build scripts. For an unsigned device build, repeat with `sdk=iphoneos` and the same build root. The app bundle is `$build_root/$sdk/bin/Switch2Mobile.app`.
+
+## Install on a development device
+
+Pair the unlocked device with Xcode and enable Developer Mode. Use your Apple development team to create an iOS development profile for `io.github.omarcosdecastro.eglantine` and register the target iPhone or iPad in that profile. Xcode automatic signing can generate the profile when an iOS app target uses this identifier and selects the registered device. Copy `embedded.mobileprovision` from the Xcode-signed product or download the matching profile from the Apple developer account. [Apple's development provisioning instructions](https://developer.apple.com/help/account/provisioning-profiles/create-a-development-provisioning-profile/)
+
+```sh
+python3 -I tools/mobile/install_apple.py "$build_root/iphoneos/bin/Switch2Mobile.app" \
+  --device DEVICE --development-profile /path/to/development.mobileprovision
+```
+
+The installer uses the local signing identity that matches the profile. It signs a temporary copy, verifies its signature and installs through Xcode's device tool. An already signed build only needs `--device`.
+
+To run the guest CPU check, attach Xcode's debugger to Switch2Mobile on the unlocked device, select **Run CPU Check** and confirm `SWITCH2MOBILE_GUEST_OK` in the application log. Installation and launch establish that signing works. The guest log establishes that the device permits the emulator to run translated code.
+For a launch from Xcode, you can also pass `--cpu-check` as a process argument to start the bundled diagnostic.
 
 ## Homebrew Library
 

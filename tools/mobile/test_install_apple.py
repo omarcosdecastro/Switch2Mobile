@@ -8,12 +8,14 @@ import stat
 import tempfile
 import unittest
 import zipfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
 INSTALLER = runpy.run_path(str(Path(__file__).with_name("install_apple.py")))
 open_app = INSTALLER["open_app"]
 bundle_id = INSTALLER["bundle_id"]
+development_entitlements = INSTALLER["development_entitlements"]
 
 
 class AppleInstallTests(unittest.TestCase):
@@ -53,6 +55,31 @@ class AppleInstallTests(unittest.TestCase):
         with open_app(self.package) as app:
             with self.assertRaisesRegex(ValueError, "development-signed"):
                 bundle_id(app, physical=True)
+
+    def test_profile_matches_the_exact_app(self):
+        identifier = "io.github.omarcosdecastro.eglantine"
+        profile = {
+            "ExpirationDate": datetime.now(timezone.utc) + timedelta(days=1),
+            "TeamIdentifier": ["EXAMPLETEAM"],
+            "ProvisionedDevices": ["example-device"],
+            "Entitlements": {
+                "application-identifier": "EXAMPLETEAM." + identifier,
+                "get-task-allow": True,
+            },
+        }
+        self.assertEqual(development_entitlements(profile, identifier), {
+            "application-identifier": "EXAMPLETEAM." + identifier,
+            "com.apple.developer.team-identifier": "EXAMPLETEAM",
+            "get-task-allow": True,
+        })
+        with self.assertRaisesRegex(ValueError, "exact bundle identifier"):
+            development_entitlements(profile, "io.example.other")
+        with self.assertRaisesRegex(ValueError, "has expired"):
+            development_entitlements(
+                {**profile, "ExpirationDate": datetime(2000, 1, 1)}, identifier
+            )
+        with self.assertRaisesRegex(ValueError, "registered test devices"):
+            development_entitlements({**profile, "ProvisionedDevices": []}, identifier)
 
     def test_unsafe_zip_paths(self):
         link = zipfile.ZipInfo("Switch2Mobile.app/Link")
