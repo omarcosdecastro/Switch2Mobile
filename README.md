@@ -3,7 +3,7 @@
 
 # Switch2Mobile
 
-## [⬇ Download the Android APK](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.3/Switch2Mobile-Android-arm64.apk)
+## [⬇ Download the Android APK](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.4/Switch2Mobile-Android-arm64.apk)
 
 **Android 13 or later · ARM64 · signed debug preview**
 
@@ -25,7 +25,7 @@ The [recorded guest output](./docs/mobile-checks.json) includes each test file�
 
 ## Download games or bring your own
 
-The catalog offers 18 homebrew games, including **Sandboxels NX**, **Slay the Switch** and **2048**. On Android, open **Games → Homebrew** and search for a game. Select a title to see its download size, publisher and compatibility note. Tap **Download**, then open the saved title in **Games**. The app downloads only the title you confirm. On iOS, the same catalog is under **Homebrew Library → Switch2Mobile catalog**.
+Preview 4 offers 20 games on Android, including **Blockamok Remix**, **Snake (samjones246)** and **2048**. On Android, open **Games → Homebrew** and search for a game. Select a title to see its download size, publisher and compatibility note. Tap **Download**, then open the saved title in **Games**. The app downloads only the title you confirm. Android also imports the verified NRO from selected publisher ZIPs. On iOS, direct NRO downloads are under **Homebrew Library → Switch2Mobile catalog**.
 
 Already using an earlier preview? Choose **Homebrew → Catalog sources → Refresh the current catalog**. [Browse the games and their Android test results](./library/README.md)
 

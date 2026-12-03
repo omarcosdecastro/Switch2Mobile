@@ -56,3 +56,19 @@ adb shell 'mkdir -p /sdcard/Documents/Switch2Mobile-test && cp /data/local/tmp/l
 Open the file from the test folder. The loader should log `Loading Switch2Mobile Large CPU Smoke (0532534D4F4B4C00)`. This title confirms the high-offset metadata read. Check `SWITCH2MOBILE_GUEST_OK` and the process exit to verify the executable separately.
 
 The NRO header declares the executable size separately from appended assets. The loader stages the executable for the guest and reads appended assets through the VFS. Record the storage provider and process memory measurement with the replay result, since the provider can affect copy behavior.
+
+## Measure a game session on Android
+
+1. Use **Games → Open file** with the base game in local storage. For Mario Kart 8 Deluxe, select the complete Nintendo Switch `.xci` or base `.nsp`. Keep update and DLC files out of the first comparison. Keep the original and any console keys local.
+2. Record the APK revision, game version, device, GPU driver, resolution, handheld or docked mode, and whether the shader cache is warm. Start with the existing graphics settings. For a repeatable Mario Kart run, use an offline 150 cc Time Trial on Mario Kart Stadium with the same driver and kart.
+3. Capture the title screen, the first drivable frame and a lap result. Record whether steering and acceleration alter the race. Measure 60 seconds of active driving for each run and change one setting at a time.
+4. While the game is active, capture a bounded log and a memory snapshot. Use the package for the installed variant.
+
+```sh
+package=io.github.omarcosdecastro.eglantine.legacy.debug
+pid=$(adb shell pidof -s "$package" | tr -d '\r')
+adb logcat -d -t 1500 --pid="$pid" YuzuNative:I '*:S' > android-race.log
+adb shell dumpsys meminfo "$package" > android-race-memory.txt
+```
+
+Use the `PresentCadence` windows to report frame intervals. Keep menus, transitions and in-race samples separate. Report PSS with the scene and distinguish a current memory snapshot from a peak. Remove private paths from any shared logs.

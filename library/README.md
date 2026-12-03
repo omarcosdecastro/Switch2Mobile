@@ -6,7 +6,7 @@ On an earlier Android preview, choose **Catalog sources → Refresh the current 
 
 ## Games
 
-18 homebrew games with Android launch checks.
+19 direct NRO downloads with Android launch checks.
 
 | Game | NRO download | Source and credits |
 | --- | ---: | --- |
@@ -22,6 +22,7 @@ On an earlier Android preview, choose **Catalog sources → Refresh the current 
 | Pickr | [1.4 MiB](https://github.com/FlagBrew/Pickr/releases/download/1.1.1-1/Pickr.nro) | [MIT](https://github.com/BernardoGiordano/Pickr/tree/179a315287842fce1552fc2434aa74b47c53cfa4) |
 | Sandboxels NX | [12.3 MiB](https://github.com/souldbminerr/sandboxels-nx/releases/download/1.0.0/sandboxels.nro) | [GPL-2.0](https://github.com/souldbminerr/sandboxels-nx/tree/ed59cac0de8a18095bce12e38c1cecd23ea43434) |
 | Slay the Switch | [1.8 MiB](https://github.com/omueller5/SlayTheSwitch/releases/download/v1.0.0/slaytheswitch.nro) | [MIT](https://github.com/omueller5/SlayTheSwitch/tree/1b07f5d34a7e7f52f09bb9d323b5d0e9f57c516d) |
+| Snake (samjones246) | [198 KiB](https://github.com/samjones246/snake-nx/releases/download/v1.0.0/snake.nro) | [MIT](https://github.com/samjones246/snake-nx/tree/4762ef4ae8348a7d690d32f9ab27656c6cd8f2fc) |
 | Snake NX | [7.3 MiB](https://github.com/abdelali221/SnakeNX/releases/download/1.1/SnakeNX.nro) | [MIT](https://github.com/abdelali221/SnakeNX/tree/0afc2b1b6117967ae948afac3260f691768040c7) |
 | Space Game NX | [742 KiB](https://github.com/vgmoose/space-nx/releases/download/1.1/spacenx.nro) | [MIT](https://github.com/vgmoose/spacenx/tree/d09ff27498a0baa2d4ab085ef3b4e3a9bc2fa75c) |
 | Switch Shot | [8.2 MiB](https://github.com/TricksterGuy/switch-shot/releases/download/0.1.1/switch-shot.nro) | [GPL-3.0](https://github.com/TricksterGuy/switch-shot/tree/24b2197bdbe3e5fe3eaa263d879b470bb579c353) |
@@ -29,11 +30,21 @@ On an earlier Android preview, choose **Catalog sources → Refresh the current 
 | TIL NX | [23.0 MiB](https://github.com/Manurocker95/TIL_NX/releases/download/1.0/TIL_NX.nro) | [GPL-3.0](https://github.com/Manurocker95/TIL_NX/tree/b0d63eb03f1792d377ebe56d5ea3a0a4f3e93db0) |
 | What's in the Box NX | [13.4 MiB](https://github.com/Manurocker95/WhatsInTheBoxNX/releases/download/1.1/Whats_In_The_Box_NX.nro) | [GPL-3.0](https://github.com/Manurocker95/WhatsInTheBoxNX/tree/f9c828d663470b499e6d44d4c6b76a15ee90a8c6) |
 
+## Publisher ZIP downloads on Android
+
+Android builds with archive support can download a listed ZIP and import its verified NRO. On earlier builds, download it from the publisher, extract the NRO in Files and open the NRO in the app.
+
+| Game | Publisher ZIP | Source and credits |
+| --- | ---: | --- |
+| Blockamok Remix | [4.8 MiB](https://github.com/Mode8fx/blockamok/releases/download/v1.21/BlockamokRemix-v1.21-switch.zip) | [MIT](https://github.com/Mode8fx/blockamok/tree/077fadb014d887937a6d71f6fda7ca1c5c810e49) |
+
 ## What we checked
 
-The [machine-readable catalog](./catalog.json) records the release URL, exact file size, SHA-256 and pinned project source for each game. Every NRO downloaded over HTTPS and matched its published size and hash.
+The [machine-readable catalog](./catalog.json) records the release URL, exact file size, SHA-256 and pinned project source for each game. Every download used HTTPS and matched its recorded size and hash. For a ZIP, the archive and its NRO have separate SHA-256 values.
 
-The Android launch checks used **Switch2Mobile Legacy 0.1.0-preview.3** on a Xiaomi Pad 5 with Android 13 and the Adreno 640 Vulkan driver. The app opened the verified publisher files, and each listed game displayed its title screen, menu or game frame. This is a short launch check. The compatibility note for each title identifies the Android result. Full playthroughs and iOS gameplay are untested.
+The Android checks used **Switch2Mobile Legacy Preview 3 and the Preview 4 candidate** on a Xiaomi Pad 5 with Android 13 and the Adreno 640 Vulkan driver. The app opened the verified publisher files, and each listed game displayed its title screen, menu or game frame. This is a short launch check. The compatibility note for each title records the Android result. Full playthroughs and iOS gameplay are untested.
+
+Four tests captured gameplay input beyond the menu. Sandboxels NX accumulated sand, Slay the Switch spent energy when a card was played, Blockamok Remix gained score while flying, and Snake (samjones246) changed direction and grew.
 
 The catalog also includes [Switch2Mobile CPU Smoke](../examples/mobile-smoke/README.md), a CC0 diagnostic. It produces a blank screen, writes `SWITCH2MOBILE_GUEST_OK` and exits.
 
@@ -41,7 +52,9 @@ The links lead to publisher assets and pinned source revisions. Each project's s
 
 ## Add your own catalog
 
-A UTF-8 catalog has `version: 1` and a `games` array of up to 200 entries. Its maximum size is 256 KiB. Each game needs a title and an absolute HTTPS link to a standalone NRO of up to 256 MiB. Optional fields are `size` in bytes, `sha256`, `license`, `source` and `compatibility`.
+A UTF-8 catalog has `version: 1` and a `games` array of up to 200 entries. Its maximum size is 256 KiB. Each entry in `games` needs a title and an absolute HTTPS link to a standalone NRO of up to 256 MiB. Optional fields are `size` in bytes, `sha256`, `license`, `source` and `compatibility`.
+
+Android also reads an optional `archives` array within the same 200-entry limit. An archive entry has the same fields plus `archive_entry`, the exact NRO path in the ZIP, and `archive_sha256`, the ZIP hash. The entry's `sha256` is the NRO hash, and `size` describes the ZIP download. The APK imports only that NRO. ZIP downloads are limited to 64 MiB, 256 entries and 256 MiB for the extracted NRO. The Apple preview uses the direct NRO entries.
 
 Save this example as `my-games.json`, then use **Homebrew → Catalog sources → Add a local JSON catalog** to import it.
 

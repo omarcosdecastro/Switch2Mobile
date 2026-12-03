@@ -266,7 +266,7 @@ object GameHelper {
         registerFilesystemProvider: Boolean = true
     ): Game? {
         val filePath = uri.toString()
-        if (!GameMetadata.getIsValid(filePath)) {
+        if (!GameMetadata.getIsValid(filePath, prefetchMetadata = !registerFilesystemProvider)) {
             return null
         }
 

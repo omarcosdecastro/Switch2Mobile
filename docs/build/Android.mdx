@@ -52,6 +52,8 @@ Use `assemble<Flavor><BuildType>` for another combination. Pass additional CMake
 
 The APK is written under `app/build/outputs/apk/<flavor>/<buildType>/`. Bundle tasks (`bundle<Flavor><BuildType>`) write AABs under `app/build/outputs/bundle/<flavor><buildType>/`. The generated `copy<Flavor><BuildType>Outputs` task copies both artifacts, when built, into the repository's `artifacts/` directory.
 
+When rebuilding an APK for distribution, remove the previous generated APK before assembling it. Incremental packaging can retain unused space in the ZIP. The build can reuse its compiled objects.
+
 ## Add homebrew to Games
 
 1. Open **Games > Homebrew** and type a title to search the selected catalog. The games stay on their publishers' servers until you choose a download.
@@ -63,6 +65,10 @@ The APK is written under `app/build/outputs/apk/<flavor>/<buildType>/`. Bundle t
 **Catalog sources > Remove the current catalog** removes a selected custom source. **Add homebrew > Manage imported games** removes a selected imported copy after confirmation. The original file and save data remain available.
 
 The app keeps imported games in its `homebrew-games` folder. Duplicate downloads with the same SHA-256 reuse the saved game. HTTPS NRO downloads may be up to 256 MiB. For a larger file, use **Open file** to avoid a copy. A local NRO import streams a separate copy after checking the available space and the size reported by the provider. Catalogs may be up to 256 KiB with 200 entries. See the [catalog format](https://github.com/omarcosdecastro/Switch2Mobile/blob/mobile/library/README.md).
+
+Android builds with archive support can import a publisher's NRO from a ZIP listed in the catalog. The app checks the ZIP SHA-256 before opening it, checks the selected NRO SHA-256 before saving the game, and removes its temporary ZIP. Archive downloads are limited to 64 MiB.
+
+**Open file** on Android reuses the validated loader to read game metadata before launch. The folder scanner still registers a file before reading its library metadata. See the [mobile test guide](./MobileAutomation.mdx#measure-a-game-session-on-android) for a repeatable session check.
 
 ## Build variants
 

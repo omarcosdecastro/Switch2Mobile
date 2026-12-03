@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": 1,
+  "revision": 2,
   "games": [
     {
       "title": "2048",
@@ -98,7 +98,7 @@
       "sha256": "d857838b8c9a1d95bdc851e4c617ac8acadf64f7223525a4caffcceb502d5e26",
       "license": "GPL-2.0 (source)",
       "source": "https://github.com/souldbminerr/sandboxels-nx/tree/ed59cac0de8a18095bce12e38c1cecd23ea43434",
-      "compatibility": "Pixel science sandbox where materials interact. Xiaomi Pad 5 (Android 13 Legacy). The sandbox rendered with its brush and material controls.",
+      "compatibility": "Pixel science sandbox. Xiaomi Pad 5 (Android 13 Legacy): placed sand with the touch overlay and watched it accumulate.",
       "size": 12860521
     },
     {
@@ -107,8 +107,17 @@
       "sha256": "9056575273d1af1e9173b61eaecc44b446112c3d73438287ec4bddd089363a2a",
       "license": "MIT (source)",
       "source": "https://github.com/omueller5/SlayTheSwitch/tree/1b07f5d34a7e7f52f09bb9d323b5d0e9f57c516d",
-      "compatibility": "Turn-based roguelike deck builder. Xiaomi Pad 5 (Android 13 Legacy). The main menu rendered with the Play option.",
+      "compatibility": "Roguelike deck builder. Xiaomi Pad 5 (Android 13 Legacy): entered combat, played a card and spent one energy.",
       "size": 1932283
+    },
+    {
+      "url": "https://github.com/samjones246/snake-nx/releases/download/v1.0.0/snake.nro",
+      "sha256": "5760877949fc3a0a4918c095049ebebd81fb39bc65407b903d41189ca6965bfc",
+      "license": "MIT (source)",
+      "source": "https://github.com/samjones246/snake-nx/tree/4762ef4ae8348a7d690d32f9ab27656c6cd8f2fc",
+      "size": 202949,
+      "title": "Snake (samjones246)",
+      "compatibility": "Xiaomi Pad 5 (Android 13 Legacy): Moved the snake using the D-pad and observed its body grow on the playfield. Publisher download dated 2026-01-04."
     },
     {
       "title": "Snake NX",
@@ -172,6 +181,19 @@
       "source": "https://github.com/omarcosdecastro/Switch2Mobile/tree/39cbf0c5ee7daba8e54f6149459219a68d15e2b6/examples/mobile-smoke",
       "compatibility": "CPU diagnostic. Writes SWITCH2MOBILE_GUEST_OK to the emulator log and exits with a blank screen.",
       "size": 28728
+    }
+  ],
+  "archives": [
+    {
+      "url": "https://github.com/Mode8fx/blockamok/releases/download/v1.21/BlockamokRemix-v1.21-switch.zip",
+      "sha256": "70af7d1a52215f14276b2760d9a26d35a4d40e48182a73aab751ce216ab6001e",
+      "license": "MIT (source)",
+      "source": "https://github.com/Mode8fx/blockamok/tree/077fadb014d887937a6d71f6fda7ca1c5c810e49",
+      "size": 4989586,
+      "title": "Blockamok Remix",
+      "compatibility": "Xiaomi Pad 5 (Android 13 Legacy): Started a flight with +, steered with the left stick and observed score and speed increase. Publisher download dated 2025-11-29.",
+      "archive_entry": "switch/BlockamokRemix/BlockamokRemix.nro",
+      "archive_sha256": "85b8f8ae600ead0626120e44b784cf7e9fcc77bb83d8183a784bb45d971899f8"
     }
   ]
 }

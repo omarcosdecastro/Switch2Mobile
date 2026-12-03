@@ -6,12 +6,14 @@ import io
 import json
 import runpy
 import unittest
+import zipfile
 from pathlib import Path
 
 CHECK = runpy.run_path(str(Path(__file__).with_name("check_catalog.py")))
 CATALOG = CHECK["CATALOG"]
 read_games = CHECK["read_games"]
 check_nro = CHECK["check_nro"]
+verify_download = CHECK["verify_download"]
 
 
 def feed(games, version=1):
@@ -65,6 +67,35 @@ class CatalogTests(unittest.TestCase):
                        {"size": True}, {"size": 127}, {"size": 256 * 1024 * 1024 + 1}):
             with self.subTest(fields=fields), self.assertRaises(ValueError):
                 read_games(feed([dict(self.game, **fields)]))
+
+    def test_archive_entry_schema(self):
+        game = dict(self.game, sha256="a" * 64, archive_sha256="b" * 64,
+                    archive_entry="switch/demo.nro", size=128)
+        data = {"version": 1, "games": [], "archives": [game]}
+        self.assertEqual(read_games(io.BytesIO(json.dumps(data).encode())), [game])
+        for member in ("", "/demo.nro", "..\\demo.nro", "x/../demo.nro", "demo.exe"):
+            with self.subTest(member=member), self.assertRaises(ValueError):
+                read_games(io.BytesIO(json.dumps(dict(data, archives=[dict(game, archive_entry=member)])).encode()))
+        with self.assertRaises(ValueError):
+            read_games(io.BytesIO(json.dumps(dict(data, games=[self.game] * 200)).encode()))
+
+    def test_archive_download_verifies_both_hashes_and_exact_member(self):
+        nro = bytearray(128)
+        nro[16:20] = b"NRO0"
+        nro[24:28] = len(nro).to_bytes(4, "little")
+        zipped = io.BytesIO()
+        member = "switch/demo.nro"
+        with zipfile.ZipFile(zipped, "w") as archive:
+            archive.writestr(member, nro)
+            archive.writestr("other.nro", b"not a game")
+        payload = zipped.getvalue()
+        game = dict(self.game, sha256=hashlib.sha256(nro).hexdigest(),
+                    archive_sha256=hashlib.sha256(payload).hexdigest(), archive_entry=member)
+        self.assertEqual(verify_download(io.BytesIO(payload), game)[0], len(payload))
+        for changes in ({"archive_sha256": "a" * 64}, {"sha256": "b" * 64},
+                        {"archive_entry": "missing.nro"}, {"archive_entry": "other.nro"}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                verify_download(io.BytesIO(payload), dict(game, **changes))
 
     def test_nro_integrity(self):
         blob = bytearray(130)

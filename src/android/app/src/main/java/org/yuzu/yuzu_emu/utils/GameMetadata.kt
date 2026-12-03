@@ -4,7 +4,7 @@
 package org.yuzu.yuzu_emu.utils
 
 object GameMetadata {
-    external fun getIsValid(path: String): Boolean
+    external fun getIsValid(path: String, prefetchMetadata: Boolean): Boolean
 
     external fun getTitle(path: String): String
 

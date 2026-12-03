@@ -216,12 +216,20 @@ class HomebrewActivity : AppCompatActivity() {
         val size = game.size?.let { getString(R.string.hb_download_size, Formatter.formatFileSize(this, it)) }
         val details = listOfNotNull(size, game.compatibility, game.license, game.source, game.url).joinToString("\n\n")
         MaterialAlertDialogBuilder(this).setTitle(game.title).setMessage(details)
-            .setPositiveButton(R.string.hb_download) { _, _ -> fetchGame(game.url, game.title, game.sha256) }
+            .setPositiveButton(R.string.hb_download) { _, _ ->
+                fetchGame(game.url, game.title, game.sha256, game.archive)
+            }
             .setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    private fun fetchGame(url: String, title: String, digest: String?) {
-        work({ download(url, NRO_LIMIT) { HomebrewImport.add(this, it, title, digest) } }) { imported() }
+    private fun fetchGame(url: String, title: String, digest: String?, archive: CatalogArchive? = null) {
+        work({
+            if (archive == null) {
+                download(url, NRO_LIMIT) { HomebrewImport.add(this, it, title, digest) }
+            } else {
+                importHomebrewArchive(this, url, title, requireNotNull(digest), archive)
+            }
+        }) { imported() }
     }
 
     private fun imported() {

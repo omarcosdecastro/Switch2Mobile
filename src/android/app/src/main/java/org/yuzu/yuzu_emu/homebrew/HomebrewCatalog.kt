@@ -17,9 +17,12 @@ import kotlinx.coroutines.ensureActive
 internal const val DEFAULT_CATALOG = "https://raw.githubusercontent.com/omarcosdecastro/Switch2Mobile/mobile/library/catalog.json"
 internal const val FEED_LIMIT = 256 * 1024
 internal const val NRO_LIMIT = 256 * 1024 * 1024
+internal const val ARCHIVE_LIMIT = 64 * 1024 * 1024
 
+internal data class CatalogArchive(val member: String, val sha256: String)
 internal data class CatalogGame(val title: String, val url: String, val sha256: String?,
-    val license: String?, val source: String?, val compatibility: String?, val size: Long?)
+    val license: String?, val source: String?, val compatibility: String?, val size: Long?,
+    val archive: CatalogArchive?)
 
 internal fun httpsUri(value: String): URI {
     val uri = runCatching { URI(value) }.getOrNull()
@@ -47,6 +50,7 @@ internal suspend fun <T> download(url: String, limit: Int, read: suspend (InputS
                 200 -> {
                     if (connection.contentLengthLong > limit) {
                         if (limit == NRO_LIMIT) throw RemoteNroTooLarge()
+                        if (limit == ARCHIVE_LIMIT) error("Archive exceeds the 64 MiB download limit.")
                         error("Catalog exceeds 256 KiB.")
                     }
                     return connection.inputStream.use { read(it) }
@@ -67,9 +71,11 @@ private fun parseCatalog(bytes: ByteArray): Catalog {
     val root = Json.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true)).jsonObject
     require(root["version"].toString() == "1") { "Unsupported catalog version." }
     val games = root["games"] as? JsonArray ?: error("Missing games list.")
-    require(games.size <= 200) { "A catalog can contain up to 200 games." }
+    val archives = root["archives"]?.let { it as? JsonArray ?: error("Invalid archives list.") }.orEmpty()
+    require(games.size + archives.size <= 200) { "A catalog can contain up to 200 games." }
     val revision = (root["revision"] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull ?: 0
-    val entries = games.mapIndexed { index, element ->
+    val hash = Regex("[a-fA-F0-9]{64}")
+    val entries = (games + archives).mapIndexed { index, element ->
         val entry = element.jsonObject
         fun field(key: String): String? {
             val value = entry[key] ?: return null
@@ -81,12 +87,24 @@ private fun parseCatalog(bytes: ByteArray): Catalog {
         val url = requireNotNull(field("url")) { "Missing game URL." }
         httpsUri(url)
         val digest = field("sha256")
-        require(digest == null || digest.matches(Regex("[a-fA-F0-9]{64}"))) { "Invalid SHA-256." }
+        require(digest == null || digest.matches(hash)) { "Invalid SHA-256." }
         val source = field("source")?.also { httpsUri(it) }
+        val archive = if (index < games.size) null else {
+            val member = requireNotNull(field("archive_entry")) { "Missing archive entry." }
+            val archiveDigest = requireNotNull(field("archive_sha256")) { "Missing archive SHA-256." }
+            require(digest != null && archiveDigest.matches(hash)) { "Invalid archive or NRO SHA-256." }
+            require(member.length <= 512 && member.endsWith(".nro", true) &&
+                member.none { it == '\\' || it.isISOControl() } &&
+                member.split('/').all { it.isNotEmpty() && it != "." && it != ".." }) {
+                "Invalid NRO archive entry."
+            }
+            CatalogArchive(member, archiveDigest)
+        }
+        val sizeLimit = if (archive == null) NRO_LIMIT else ARCHIVE_LIMIT
         val size = (entry["size"] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull
-            ?.takeIf { it in 128L..NRO_LIMIT.toLong() }
+            ?.takeIf { it in 128L..sizeLimit.toLong() }
         CatalogGame(requireNotNull(field("title")) { "Missing game title." }, url, digest,
-            field("license"), source, field("compatibility"), size)
+            field("license"), source, field("compatibility"), size, archive)
     }
     return Catalog(revision, entries)
 }

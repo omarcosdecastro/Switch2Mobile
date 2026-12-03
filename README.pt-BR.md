@@ -1,9 +1,9 @@
-<!-- repokeel:translation lang=pt-BR source=README.md source-sha256=89e5b1694c34c63df9abb1fe0603323abf0ed4c2ab05067069fba68ee0c16954 -->
+<!-- repokeel:translation lang=pt-BR source=README.md source-sha256=74e5af5f22278669922cda1cfab6122eb1871f9f27355f8c2cc34fb6b366cbc6 -->
 ![Marca Switch2Mobile com símbolo original e um controle portátil](assets/mobile/switch2mobile.jpg)
 
 # Switch2Mobile
 
-## [⬇ Baixar o APK para Android](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.3/Switch2Mobile-Android-arm64.apk)
+## [⬇ Baixar o APK para Android](https://github.com/omarcosdecastro/Switch2Mobile/releases/download/v0.1.0-preview.4/Switch2Mobile-Android-arm64.apk)
 
 **Android 13 ou superior · ARM64 · versão de teste com assinatura de debug**
 
@@ -13,7 +13,7 @@ Escolha um jogo no [catálogo de homebrew](./library/README.md) ou importe seu p
 
 ## Baixar jogos ou adicionar sua coleção
 
-O catálogo oferece 18 jogos de homebrew, incluindo **Sandboxels NX**, **Slay the Switch** e **2048**. No Android, abra **Jogos → Homebrew** e busque um jogo. Selecione um título para ver seu tamanho, a fonte e a nota de compatibilidade. Toque em **Baixar** e abra o título salvo em **Jogos**. O app baixa apenas o título que você confirmar. No iOS, o catálogo fica em **Homebrew Library → Switch2Mobile catalog**.
+A Preview 4 oferece 20 jogos no Android, incluindo **Blockamok Remix**, **Snake (samjones246)** e **2048**. No Android, abra **Jogos → Homebrew** e busque um jogo. Selecione um título para ver seu tamanho, a fonte e a nota de compatibilidade. Toque em **Baixar** e abra o título salvo em **Jogos**. O app baixa apenas o título que você confirmar. No Android, o app também importa o NRO verificado dos ZIPs selecionados dos autores. No iOS, os downloads de NRO ficam em **Homebrew Library → Switch2Mobile catalog**.
 
 Se você já usa uma versão anterior, escolha **Homebrew → Fontes do catálogo → Atualizar o catálogo atual**. [Jogos e resultados dos testes no Android](./library/README.md)
 
