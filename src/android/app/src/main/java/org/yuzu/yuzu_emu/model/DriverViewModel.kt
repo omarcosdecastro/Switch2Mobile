@@ -112,6 +112,10 @@ class DriverViewModel : ViewModel() {
     }
 
     fun onDriverSelected(position: Int, skipShaderWipe: Boolean = false) {
+        if (position !in 0..driverData.size) {
+            updateDriverList()
+            return
+        }
         val newDriverPath = if (position == 0) {
             ""
         } else {
@@ -261,14 +265,13 @@ class DriverViewModel : ViewModel() {
 
     private fun updateName() {
         val systemDriverTitle = YuzuApplication.appContext.getString(R.string.system_gpu_driver)
-        //val systemDriverVersion = GpuDriverHelper.getSystemDriverInfo()?.get(0) ?: systemDriverTitle //title as fallback just in case
-        val systemDriverVersion = NativeLibrary.getVulkanDriverVersion().takeIf { !it.isNullOrEmpty() } ?: systemDriverTitle
         val customDriver = GpuDriverHelper.customDriverSettingData
 
         _selectedDriverTitle.value = customDriver.name
             ?: systemDriverTitle
         _selectedDriverVersion.value = customDriver.version
-            ?: systemDriverVersion
+            ?: _driverList.value.firstOrNull()?.version
+            ?: systemDriverTitle
     }
 
     private fun setDriverReady() {

@@ -10,6 +10,7 @@
 #include "common/fs/file.h"
 #include "common/fs/fs.h"
 #ifdef __ANDROID__
+#include <sys/stat.h>
 #include "common/fs/fs_android.h"
 #endif
 #include "common/logging.h"
@@ -399,6 +400,11 @@ u64 IOFile::GetSize() const {
 #ifdef __ANDROID__
     u64 file_size = 0;
     if (Android::IsContentUri(file_path)) {
+        // Documents providers can omit COLUMN_SIZE even for seekable game files.
+        struct stat info{};
+        if (fstat(fileno(file), &info) == 0 && S_ISREG(info.st_mode) && info.st_size > 0) {
+            return static_cast<u64>(info.st_size);
+        }
         file_size = Android::GetSize(file_path);
     } else {
         std::error_code ec;

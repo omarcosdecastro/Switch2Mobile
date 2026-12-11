@@ -25,9 +25,11 @@ internal data class CatalogGame(val title: String, val url: String, val sha256: 
     val archive: CatalogArchive?)
 
 internal fun httpsUri(value: String): URI {
+    require(value.length <= 8192) { "Enter an absolute HTTPS URL." }
     val uri = runCatching { URI(value) }.getOrNull()
-    require(uri != null && value.length <= 8192 && uri.scheme.equals("https", true) &&
-        !uri.host.isNullOrBlank() && uri.rawUserInfo == null) { "Enter an absolute HTTPS URL." }
+    require(uri != null && uri.scheme.equals("https", true) &&
+        !uri.host.isNullOrBlank() && uri.rawUserInfo == null && uri.rawFragment == null &&
+        (uri.port == -1 || uri.port in 1..65535)) { "Enter an absolute HTTPS URL." }
     return uri
 }
 
@@ -73,7 +75,12 @@ private fun parseCatalog(bytes: ByteArray): Catalog {
     val games = root["games"] as? JsonArray ?: error("Missing games list.")
     val archives = root["archives"]?.let { it as? JsonArray ?: error("Invalid archives list.") }.orEmpty()
     require(games.size + archives.size <= 200) { "A catalog can contain up to 200 games." }
-    val revision = (root["revision"] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull ?: 0
+    fun number(value: JsonElement, range: LongRange, label: String): Long {
+        val integer = (value as? JsonPrimitive)?.takeUnless { it.isString }?.content?.toLongOrNull()
+        require(integer != null && integer in range) { "Invalid $label." }
+        return integer
+    }
+    val revision = root["revision"]?.let { number(it, 0L..Long.MAX_VALUE, "catalog revision") } ?: 0L
     val hash = Regex("[a-fA-F0-9]{64}")
     val entries = (games + archives).mapIndexed { index, element ->
         val entry = element.jsonObject
@@ -89,7 +96,12 @@ private fun parseCatalog(bytes: ByteArray): Catalog {
         val digest = field("sha256")
         require(digest == null || digest.matches(hash)) { "Invalid SHA-256." }
         val source = field("source")?.also { httpsUri(it) }
-        val archive = if (index < games.size) null else {
+        val archive = if (index < games.size) {
+            require("archive_entry" !in entry && "archive_sha256" !in entry) {
+                "Archive entries belong in the archives list."
+            }
+            null
+        } else {
             val member = requireNotNull(field("archive_entry")) { "Missing archive entry." }
             val archiveDigest = requireNotNull(field("archive_sha256")) { "Missing archive SHA-256." }
             require(digest != null && archiveDigest.matches(hash)) { "Invalid archive or NRO SHA-256." }
@@ -101,8 +113,7 @@ private fun parseCatalog(bytes: ByteArray): Catalog {
             CatalogArchive(member, archiveDigest)
         }
         val sizeLimit = if (archive == null) NRO_LIMIT else ARCHIVE_LIMIT
-        val size = (entry["size"] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull
-            ?.takeIf { it in 128L..sizeLimit.toLong() }
+        val size = entry["size"]?.let { number(it, 128L..sizeLimit.toLong(), "download size") }
         CatalogGame(requireNotNull(field("title")) { "Missing game title." }, url, digest,
             field("license"), source, field("compatibility"), size, archive)
     }
@@ -123,6 +134,11 @@ internal suspend fun readCatalog(input: InputStream): ByteArray {
 }
 
 internal class CatalogSources(private val context: Context) {
+    private companion object {
+        // Activity recreation can leave multiple readers and writers sharing one AtomicFile.
+        val storageLock = Any()
+    }
+
     private val prefs = context.getSharedPreferences("homebrew_sources", Context.MODE_PRIVATE)
     fun sources() = prefs.all.keys.filter { it != DEFAULT_CATALOG }.sortedBy { name(it) }
     fun name(key: String) = prefs.getString(key, key) ?: key
@@ -132,15 +148,14 @@ internal class CatalogSources(private val context: Context) {
         return AtomicFile(File(context.filesDir, "catalog-$hash.json"))
     }
 
-    @Synchronized
-    fun remove(key: String) {
+    fun remove(key: String) = synchronized(storageLock) {
         require(key != DEFAULT_CATALOG)
         file(key).delete()
         prefs.edit().remove(key).apply()
     }
 
-    fun load(key: String): List<CatalogGame> {
-        return if (key == DEFAULT_CATALOG) currentOfficialCatalog().games
+    fun load(key: String): List<CatalogGame> = synchronized(storageLock) {
+        if (key == DEFAULT_CATALOG) currentOfficialCatalog().games
         else parseCatalog(file(key).readFully()).games
     }
 
@@ -150,8 +165,7 @@ internal class CatalogSources(private val context: Context) {
         return if (saved != null && saved.revision >= bundled.revision) saved else bundled
     }
 
-    @Synchronized
-    fun save(key: String, label: String, bytes: ByteArray): List<CatalogGame> {
+    fun save(key: String, label: String, bytes: ByteArray): List<CatalogGame> = synchronized(storageLock) {
         val downloaded = parseCatalog(bytes)
         if (key == DEFAULT_CATALOG) {
             val current = currentOfficialCatalog()
@@ -167,7 +181,7 @@ internal class CatalogSources(private val context: Context) {
             throw e
         }
         prefs.edit().putString(key, label).apply()
-        return downloaded.games
+        downloaded.games
     }
 }
 

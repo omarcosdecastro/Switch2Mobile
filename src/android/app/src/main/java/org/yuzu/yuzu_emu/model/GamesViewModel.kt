@@ -22,7 +22,6 @@ import org.yuzu.yuzu_emu.R
 import org.yuzu.yuzu_emu.YuzuApplication
 import org.yuzu.yuzu_emu.utils.GameHelper
 import org.yuzu.yuzu_emu.utils.NativeConfig
-import java.util.concurrent.atomic.AtomicBoolean
 
 class GamesViewModel : ViewModel() {
     val games: StateFlow<List<Game>> get() = _games
@@ -31,7 +30,8 @@ class GamesViewModel : ViewModel() {
     val isReloading: StateFlow<Boolean> get() = _isReloading
     private val _isReloading = MutableStateFlow(false)
 
-    private val reloading = AtomicBoolean(false)
+    private var reloadPending = false
+    private var foldersChanged = false
 
     val shouldSwapData: StateFlow<Boolean> get() = _shouldSwapData
     private val _shouldSwapData = MutableStateFlow(false)
@@ -92,56 +92,45 @@ class GamesViewModel : ViewModel() {
     }
 
     fun reloadGames(directoriesChanged: Boolean, firstStartup: Boolean = false) {
-        if (reloading.get()) {
-            return
-        }
-        reloading.set(true)
-        _isReloading.value = true
-
+        // One main-thread owner. Merge requests received during a scan into the next pass.
         viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                try {
-                    if (firstStartup) {
-                        // Retrieve list of cached games
-                        val storedGames =
-                            PreferenceManager.getDefaultSharedPreferences(YuzuApplication.appContext)
-                                .getStringSet(GameHelper.KEY_GAMES, emptySet())
-                        if (storedGames!!.isNotEmpty()) {
-                            val deserializedGames = mutableSetOf<Game>()
-                            storedGames.forEach {
-                                val game: Game
-                                try {
-                                    game = Json.decodeFromString(it)
-                                } catch (e: Exception) {
-                                    // We don't care about any errors related to parsing the game cache
-                                    return@forEach
-                                }
-
-                                val gameExists =
-                                    DocumentFile.fromSingleUri(
-                                        YuzuApplication.appContext,
-                                        Uri.parse(game.path)
-                                    )?.exists()
-                                if (gameExists == true) {
-                                    deserializedGames.add(game)
-                                }
-                            }
-                            setGames(deserializedGames.toList())
-                        }
-                    }
-
-                    setGames(GameHelper.getGames())
+            foldersChanged = foldersChanged || directoriesChanged
+            if (_isReloading.value) {
+                reloadPending = true
+                return@launch
+            }
+            _isReloading.value = true
+            try {
+                if (firstStartup) withContext(Dispatchers.IO) { showCachedGames() }
+                do {
+                    reloadPending = false
+                    val swap = foldersChanged
+                    foldersChanged = false
+                    withContext(Dispatchers.IO) { setGames(GameHelper.getGames()) }
                     _shouldScrollAfterReload.value = true
-
-                    if (directoriesChanged) {
-                        setShouldSwapData(true)
-                    }
-                } finally {
-                    reloading.set(false)
-                    _isReloading.value = false
-                }
+                    if (swap) setShouldSwapData(true)
+                } while (reloadPending)
+            } finally {
+                _isReloading.value = false
             }
         }
+    }
+
+    private fun showCachedGames() {
+        val context = YuzuApplication.appContext
+        val stored = PreferenceManager.getDefaultSharedPreferences(context)
+            .getStringSet(GameHelper.KEY_GAMES, emptySet()).orEmpty()
+        if (stored.isEmpty()) return
+        val cached = stored.mapNotNull { entry ->
+            try {
+                val game = Json.decodeFromString<Game>(entry)
+                game.takeIf { DocumentFile.fromSingleUri(context, Uri.parse(it.path))?.exists() == true }
+            } catch (_: Exception) {
+                // An unreadable cached record must not prevent a fresh scan.
+                null
+            }
+        }
+        setGames(cached)
     }
 
     fun addFolder(gameDir: GameDir, savedFromGameFragment: Boolean) =

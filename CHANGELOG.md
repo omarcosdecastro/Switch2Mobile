@@ -1,8 +1,22 @@
 # Changelog
 
-All notable changes to Eglantine are documented here. Each release's notes are taken from its
-`## [X.Y.Z]` section (release candidates use the section of the version they are a candidate for).
-New entries go under `## [Unreleased]`; `tools/ci/bump-version.sh` turns them into a version section.
+## [0.1.0-preview.5] · Switch2Mobile · 2026-12-11
+
+- Android marks games stored on the device and offers offline play from the catalog. Downloading a damaged game again repairs the saved copy after verification.
+- Transfers can be canceled. The progress bar tracks transfers with a known size.
+- The library keeps disconnected folders, groups refresh requests and reads file lengths from open descriptors when providers omit the size.
+- Android limits the native metadata cache to 512 entries and 16 MiB of encoded icons. Concurrent readers keep valid snapshots during a library refresh.
+- File operations avoid overwriting an existing name. The loader rejects NROs with a truncated program image.
+- The Apple source build now prefers the newest catalog revision, reports damaged records and restores missing game files on reimport.
+- Added Android instrumentation, a native cache stress test and Apple Foundation tests.
+
+For an in-place Android update, use the APK for the installed variant. Legacy and the standard app have separate data.
+
+## Upstream history
+
+The sections below track the upstream desktop project. Its version script uses the original headings.
+
+## [Unreleased]`; `tools/ci/bump-version.sh` turns them into a version section.
 
 ## [Unreleased]
 

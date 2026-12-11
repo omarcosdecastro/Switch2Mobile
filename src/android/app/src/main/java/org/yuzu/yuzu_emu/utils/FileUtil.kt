@@ -120,8 +120,7 @@ object FileUtil {
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_MIME_TYPE
         )
-        var c: Cursor? = null
-        val results: MutableList<MinimalDocumentFile> = ArrayList()
+        val results = mutableListOf<MinimalDocumentFile>()
         try {
             val docId: String = if (isRootTreeUri(uri)) {
                 DocumentsContract.getTreeDocumentId(uri)
@@ -129,19 +128,16 @@ object FileUtil {
                 DocumentsContract.getDocumentId(uri)
             }
             val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(uri, docId)
-            c = resolver.query(childrenUri, columns, null, null, null)
-            while (c!!.moveToNext()) {
-                val documentId = c.getString(0)
-                val documentName = c.getString(1)
-                val documentMimeType = c.getString(2)
-                val documentUri = DocumentsContract.buildDocumentUriUsingTree(uri, documentId)
-                val document = MinimalDocumentFile(documentName, documentMimeType, documentUri)
-                results.add(document)
+            resolver.query(childrenUri, columns, null, null, null)?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(0) ?: continue
+                    val name = cursor.getString(1) ?: continue
+                    val child = DocumentsContract.buildDocumentUriUsingTree(uri, id)
+                    results.add(MinimalDocumentFile(name, cursor.getString(2).orEmpty(), child))
+                }
             }
         } catch (e: Exception) {
             Log.error("[FileUtil]: Cannot list file error: " + e.message)
-        } finally {
-            closeQuietly(c)
         }
         return results.toTypedArray()
     }
@@ -241,22 +237,20 @@ object FileUtil {
     @JvmStatic
     fun getFileSize(path: String): Long {
         val resolver = context.contentResolver
-        val columns = arrayOf(
-            DocumentsContract.Document.COLUMN_SIZE
-        )
-        var size: Long = 0
-        var c: Cursor? = null
+        val uri = path.toUri()
+        val columns = arrayOf(DocumentsContract.Document.COLUMN_SIZE)
         try {
-            val mUri = path.toUri()
-            c = resolver.query(mUri, columns, null, null, null)
-            c!!.moveToNext()
-            size = c.getLong(0)
-        } catch (e: Exception) {
-            Log.error("[FileUtil]: Cannot get file size, error: " + e.message)
-        } finally {
-            closeQuietly(c)
+            resolver.query(uri, columns, null, null, null)?.use {
+                if (it.moveToFirst() && !it.isNull(0) && it.getLong(0) > 0) return it.getLong(0)
+            }
+        } catch (_: Exception) {
+            // Some providers only expose length through the descriptor.
         }
-        return size
+        return try {
+            resolver.openFileDescriptor(uri, "r")?.use { it.statSize.coerceAtLeast(0L) } ?: 0L
+        } catch (_: Exception) {
+            0L
+        }
     }
 
     /**
@@ -490,12 +484,7 @@ object FileUtil {
     }
 
     fun isTreeUriValid(uri: Uri): Boolean {
-        val resolver = context.contentResolver
-        val columns = arrayOf(
-            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-            DocumentsContract.Document.COLUMN_MIME_TYPE
-        )
+        val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
         return try {
             val docId: String = if (isRootTreeUri(uri)) {
                 DocumentsContract.getTreeDocumentId(uri)
@@ -503,8 +492,7 @@ object FileUtil {
                 DocumentsContract.getDocumentId(uri)
             }
             val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(uri, docId)
-            resolver.query(childrenUri, columns, null, null, null)
-            true
+            context.contentResolver.query(childrenUri, columns, null, null, null)?.use { true } ?: false
         } catch (_: Exception) {
             false
         }

@@ -55,18 +55,27 @@ class DocumentProvider : DocumentsProvider() {
     /**
      * @return The [File] that corresponds to the document ID supplied by [getDocumentId]
      */
-    private fun getFile(documentId: String): File {
-        if (documentId.startsWith(ROOT_ID)) {
-            val file = baseDirectory.resolve(documentId.drop(ROOT_ID.length + 1))
-            if (!file.exists()) {
-                throw FileNotFoundException(
-                    "${file.absolutePath} ($documentId) not found"
-                )
-            }
-            return file
-        } else {
-            throw FileNotFoundException("'$documentId' is not in any known root")
+    private fun getFile(documentId: String?): File {
+        val root = baseDirectory
+        if (documentId == ROOT_ID || documentId == "$ROOT_ID/" || documentId == "$ROOT_ID/.") return root
+        if (documentId == null || !documentId.startsWith("$ROOT_ID/")) {
+            throw FileNotFoundException("Unknown document root")
         }
+        val relative = documentId.removePrefix("$ROOT_ID/")
+        if (relative.split('/').any { it.isEmpty() || it == "." || it == ".." }) {
+            throw FileNotFoundException("Invalid document path")
+        }
+        val file = root.resolve(relative)
+        if (!file.exists() || file.canonicalFile != file) {
+            throw FileNotFoundException("Document is unavailable")
+        }
+        return file
+    }
+
+    private fun mutableDocument(documentId: String?): File {
+        val file = getFile(documentId)
+        if (file == baseDirectory) throw FileNotFoundException("Cannot modify the root")
+        return file
     }
 
     /**
@@ -103,31 +112,40 @@ class DocumentProvider : DocumentsProvider() {
     }
 
     override fun isChildDocument(parentDocumentId: String?, documentId: String?): Boolean {
-        return documentId?.startsWith(parentDocumentId!!) ?: false
+        return try {
+            val parent = getFile(parentDocumentId)
+            val child = getFile(documentId)
+            parent.isDirectory && child != parent && child.startsWith(parent)
+        } catch (_: IOException) {
+            false
+        }
     }
 
     /**
      * @return A new [File] with a unique name based off the supplied [name], not conflicting with any existing file
      */
     private fun File.resolveWithoutConflict(name: String): File {
-        var file = resolve(name)
-        if (file.exists()) {
-            var noConflictId =
-                1 // Makes sure two files don't have the same name by adding a number to the end
-            val extension = name.substringAfterLast('.')
-            val baseName = name.substringBeforeLast('.')
-            while (file.exists())
-                file = resolve("$baseName (${noConflictId++}).$extension")
+        if (!isDirectory || name.isBlank() || name == "." || name == ".." ||
+            '/' in name || '\u0000' in name
+        ) {
+            throw FileNotFoundException("Invalid document name or folder")
         }
-        return file
+        val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+        var candidate = resolve(name)
+        var suffix = 1
+        while (candidate.exists()) {
+            candidate = resolve("${name.take(dot)} (${suffix++})${name.drop(dot)}")
+        }
+        return candidate
     }
 
+    @Synchronized
     override fun createDocument(
         parentDocumentId: String?,
         mimeType: String?,
         displayName: String
     ): String {
-        val parentFile = getFile(parentDocumentId!!)
+        val parentFile = getFile(parentDocumentId)
         val newFile = parentFile.resolveWithoutConflict(displayName)
 
         try {
@@ -148,25 +166,21 @@ class DocumentProvider : DocumentsProvider() {
     }
 
     override fun deleteDocument(documentId: String?) {
-        val file = getFile(documentId!!)
+        val file = mutableDocument(documentId)
         if (!file.delete()) {
             throw FileNotFoundException("Couldn't delete document with ID '$documentId'")
         }
     }
 
     override fun removeDocument(documentId: String, parentDocumentId: String?) {
-        val parent = getFile(parentDocumentId!!)
-        val file = getFile(documentId)
-
-        if (parent == file || file.parentFile == null || file.parentFile!! == parent) {
-            if (!file.delete()) {
-                throw FileNotFoundException("Couldn't delete document with ID '$documentId'")
-            }
-        } else {
-            throw FileNotFoundException("Couldn't delete document with ID '$documentId'")
+        val parent = getFile(parentDocumentId)
+        if (mutableDocument(documentId).parentFile != parent) {
+            throw FileNotFoundException("Document does not belong to this folder")
         }
+        deleteDocument(documentId)
     }
 
+    @Synchronized
     override fun renameDocument(documentId: String?, displayName: String?): String {
         if (displayName == null) {
             throw FileNotFoundException(
@@ -174,12 +188,13 @@ class DocumentProvider : DocumentsProvider() {
             )
         }
 
-        val sourceFile = getFile(documentId!!)
+        val sourceFile = mutableDocument(documentId)
+        if (sourceFile.name == displayName) return getDocumentId(sourceFile)
         val sourceParentFile = sourceFile.parentFile
             ?: throw FileNotFoundException(
                 "Couldn't rename document '$documentId' as it has no parent"
             )
-        val destFile = sourceParentFile.resolve(displayName)
+        val destFile = sourceParentFile.resolveWithoutConflict(displayName)
 
         try {
             if (!sourceFile.renameTo(destFile)) {
@@ -197,68 +212,49 @@ class DocumentProvider : DocumentsProvider() {
         return getDocumentId(destFile)
     }
 
-    private fun copyDocument(
-        sourceDocumentId: String,
-        sourceParentDocumentId: String,
-        targetParentDocumentId: String?
-    ): String {
-        if (!isChildDocument(sourceParentDocumentId, sourceDocumentId)) {
-            throw FileNotFoundException(
-                "Couldn't copy document '$sourceDocumentId' as its parent is not " +
-                    "'$sourceParentDocumentId'"
-            )
-        }
-
-        return copyDocument(sourceDocumentId, targetParentDocumentId)
-    }
-
+    @Synchronized
     override fun copyDocument(sourceDocumentId: String, targetParentDocumentId: String?): String {
-        val parent = getFile(targetParentDocumentId!!)
-        val oldFile = getFile(sourceDocumentId)
-        val newFile = parent.resolveWithoutConflict(oldFile.name)
-
+        val parent = getFile(targetParentDocumentId)
+        val source = mutableDocument(sourceDocumentId)
+        if (!source.isFile) throw FileNotFoundException("Choose a file to copy")
+        val target = parent.resolveWithoutConflict(source.name)
         try {
-            if (!(
-                newFile.createNewFile() && newFile.setWritable(true) &&
-                    newFile.setReadable(true)
-                )
-            ) {
-                throw IOException("Couldn't create new file")
-            }
-
-            FileInputStream(oldFile).use { inStream ->
-                FileOutputStream(newFile).use { outStream ->
-                    inStream.copyTo(outStream)
+            if (!target.createNewFile()) throw IOException("File already exists")
+            try {
+                source.inputStream().use { input ->
+                    target.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
                 }
+            } catch (failure: Exception) {
+                target.delete()
+                throw failure
             }
         } catch (e: IOException) {
-            throw FileNotFoundException("Couldn't copy document '$sourceDocumentId': ${e.message}")
+            throw FileNotFoundException("Could not copy document: ${e.message}")
         }
-
-        return getDocumentId(newFile)
+        return getDocumentId(target)
     }
 
+    @Synchronized
     override fun moveDocument(
         sourceDocumentId: String,
         sourceParentDocumentId: String?,
         targetParentDocumentId: String?
     ): String {
-        try {
-            val newDocumentId = copyDocument(
-                sourceDocumentId,
-                sourceParentDocumentId!!,
-                targetParentDocumentId
-            )
-            removeDocument(sourceDocumentId, sourceParentDocumentId)
-            return newDocumentId
-        } catch (e: FileNotFoundException) {
-            throw FileNotFoundException("Couldn't move document '$sourceDocumentId'")
+        val source = mutableDocument(sourceDocumentId)
+        if (source.parentFile != getFile(sourceParentDocumentId)) {
+            throw FileNotFoundException("Document does not belong to this folder")
         }
+        val parent = getFile(targetParentDocumentId)
+        if (parent == source.parentFile) return sourceDocumentId
+        val target = parent.resolveWithoutConflict(source.name)
+        // Both locations belong to the same app storage volume.
+        if (!source.renameTo(target)) throw FileNotFoundException("Could not move document")
+        return getDocumentId(target)
     }
 
     private fun includeFile(cursor: MatrixCursor, documentId: String?, file: File?): MatrixCursor {
         val localDocumentId = documentId ?: file?.let { getDocumentId(it) }
-        val localFile = file ?: getFile(documentId!!)
+        val localFile = file ?: getFile(documentId)
 
         var flags = 0
         if (localFile.isDirectory && localFile.canWrite()) {
@@ -312,7 +308,7 @@ class DocumentProvider : DocumentsProvider() {
                 return mime
             }
         }
-        return "application/octect-stream"
+        return "application/octet-stream"
     }
 
     override fun queryChildDocuments(
@@ -322,9 +318,11 @@ class DocumentProvider : DocumentsProvider() {
     ): Cursor {
         var cursor = MatrixCursor(projection ?: DEFAULT_DOCUMENT_PROJECTION)
 
-        val parent = getFile(parentDocumentId!!)
-        for (file in parent.listFiles()!!)
-            cursor = includeFile(cursor, null, file)
+        val parent = getFile(parentDocumentId)
+        val files = parent.listFiles() ?: throw FileNotFoundException("Cannot list this folder")
+        for (file in files) {
+            if (file.canonicalFile == file) cursor = includeFile(cursor, null, file)
+        }
 
         return cursor
     }
@@ -334,7 +332,7 @@ class DocumentProvider : DocumentsProvider() {
         mode: String?,
         signal: CancellationSignal?
     ): ParcelFileDescriptor {
-        val file = documentId?.let { getFile(it) }
+        val file = getFile(documentId)
         val accessMode = ParcelFileDescriptor.parseMode(mode)
         return ParcelFileDescriptor.open(file, accessMode)
     }

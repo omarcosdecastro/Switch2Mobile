@@ -6,6 +6,8 @@
 #import <CommonCrypto/CommonDigest.h>
 
 #include <algorithm>
+#include <cerrno>
+#include <cstdio>
 
 NSString* const BuiltInCatalogURL =
     @"https://raw.githubusercontent.com/omarcosdecastro/Switch2Mobile/mobile/library/catalog.json";
@@ -22,7 +24,7 @@ NSURL* LibraryHTTPS(id value) {
     }
     NSURL* url = [NSURL URLWithString:value encodingInvalidCharacters:NO];
     if (![url.scheme.lowercaseString isEqualToString:@"https"] || !url.host.length || url.fragment != nil ||
-        url.port.integerValue > 65535 ||
+        (url.port && (url.port.integerValue <= 0 || url.port.integerValue > 65535)) ||
         url.user != nil || url.password != nil) {
         return nil;
     }
@@ -34,7 +36,35 @@ static BOOL HasText(id value) {
         [value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length > 0;
 }
 
-NSArray<NSDictionary*>* ParseCatalog(NSData* data, NSError** error) {
+static BOOL IsCatalogNumber(id value) {
+    return [value isKindOfClass:NSNumber.class] &&
+           CFGetTypeID((__bridge CFTypeRef)value) != CFBooleanGetTypeID() &&
+           !CFNumberIsFloatType((__bridge CFNumberRef)value) && [value longLongValue] >= 0;
+}
+
+static BOOL ValidGames(NSArray* games) {
+    if (![games isKindOfClass:NSArray.class] || games.count > 200) {
+        return NO;
+    }
+    NSCharacterSet* nonHex = [NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdefABCDEF"].invertedSet;
+    for (id entry in games) {
+        NSDictionary* game = [entry isKindOfClass:NSDictionary.class] ? entry : nil;
+        NSString* hash = game[@"sha256"];
+        if (!HasText(game[@"title"]) || !LibraryHTTPS(game[@"url"]) ||
+            (hash && (![hash isKindOfClass:NSString.class] || hash.length != 64 ||
+                      [hash rangeOfCharacterFromSet:nonHex].location != NSNotFound)) ||
+            (game[@"source"] && !LibraryHTTPS(game[@"source"])) ||
+            (game[@"size"] && (!IsCatalogNumber(game[@"size"]) || [game[@"size"] longLongValue] < 128 ||
+                              [game[@"size"] unsignedLongLongValue] > HomebrewByteLimit)) ||
+            (game[@"license"] && !HasText(game[@"license"])) ||
+            (game[@"compatibility"] && !HasText(game[@"compatibility"]))) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
+NSDictionary* ParseCatalog(NSData* data, NSError** error) {
     if (!data.length || data.length > CatalogByteLimit) {
         *error = LibraryError(@"Choose a nonempty catalog up to 256 KiB.");
         return nil;
@@ -45,36 +75,26 @@ NSArray<NSDictionary*>* ParseCatalog(NSData* data, NSError** error) {
     }
     NSDictionary* object = [root isKindOfClass:NSDictionary.class] ? root : nil;
     id version = object[@"version"];
+    id revision = object[@"revision"] ?: @0;
     NSArray* games = object[@"games"];
-    if (![version isKindOfClass:NSNumber.class] || CFGetTypeID((__bridge CFTypeRef)version) == CFBooleanGetTypeID() ||
-        CFNumberIsFloatType((__bridge CFNumberRef)version) || ![version isEqual:@1] || ![games isKindOfClass:NSArray.class] || games.count > 200) {
-        *error = LibraryError(@"Choose a version 1 catalog with up to 200 games.");
+    if (!IsCatalogNumber(version) || ![version isEqual:@1] || !IsCatalogNumber(revision)) {
+        *error = LibraryError(@"Choose a version 1 catalog with a nonnegative integer revision.");
         return nil;
     }
-    NSCharacterSet* nonHex = [NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdefABCDEF"].invertedSet;
-    for (id entry in games) {
-        NSDictionary* game = [entry isKindOfClass:NSDictionary.class] ? entry : nil;
-        NSString* hash = game[@"sha256"];
-        if (!HasText(game[@"title"]) || !LibraryHTTPS(game[@"url"]) ||
-            (hash && (![hash isKindOfClass:NSString.class] || hash.length != 64 ||
-                      [hash rangeOfCharacterFromSet:nonHex].location != NSNotFound)) ||
-            (game[@"source"] && !LibraryHTTPS(game[@"source"])) ||
-            (game[@"license"] && !HasText(game[@"license"])) ||
-            (game[@"compatibility"] && !HasText(game[@"compatibility"]))) {
-            *error = LibraryError(@"A game has an invalid title, HTTPS address, checksum or metadata.");
-            return nil;
-        }
+    if (!ValidGames(games)) {
+        *error = LibraryError(@"Choose a catalog with up to 200 valid games and HTTPS addresses.");
+        return nil;
     }
     // Retain only the supported fields, which are safe to serialize in a property list.
     NSMutableArray* result = [NSMutableArray arrayWithCapacity:games.count];
     for (NSDictionary* game in games) {
         NSMutableDictionary* entry = [NSMutableDictionary dictionary];
-        for (NSString* field in @[@"title", @"url", @"sha256", @"license", @"source", @"compatibility"]) {
+        for (NSString* field in @[@"title", @"url", @"sha256", @"license", @"source", @"compatibility", @"size"]) {
             entry[field] = game[field];
         }
         [result addObject:entry];
     }
-    return result;
+    return @{@"games":result, @"revision":revision};
 }
 
 NSData* ReadLocalCatalog(NSURL* url, NSError** error) {
@@ -103,32 +123,83 @@ static NSURL* LibraryFolder(NSString* kind) {
         URLByAppendingPathComponent:kind isDirectory:YES];
 }
 
-static NSArray* ListRecords(NSString* kind, BOOL directories) {
+static NSDictionary* ReadSource(NSURL* file) {
+    NSDictionary* source = [NSDictionary dictionaryWithContentsOfURL:file error:nullptr];
+    if (!HasText(source[@"title"]) || !ValidGames(source[@"games"]) ||
+        (source[@"address"] && !LibraryHTTPS(source[@"address"])) ||
+        !IsCatalogNumber(source[@"revision"] ?: @0)) {
+        return nil;
+    }
+    return source;
+}
+
+static NSDictionary* BundledSource() {
+    static NSDictionary* source;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSURL* file = [NSBundle.mainBundle URLForResource:@"catalog" withExtension:@"json"];
+        NSError* error = nil;
+        NSData* data = file ? ReadLocalCatalog(file, &error) : nil;
+        NSMutableDictionary* catalog = data ? [ParseCatalog(data, &error) mutableCopy] : nil;
+        catalog[@"title"] = @"Switch2Mobile catalog";
+        catalog[@"address"] = BuiltInCatalogURL;
+        source = catalog;
+    });
+    return source;
+}
+
+static NSDictionary* CurrentSource(NSDictionary* saved) {
+    NSDictionary* bundled = BundledSource();
+    return !saved || [saved[@"revision"] longLongValue] < [bundled[@"revision"] longLongValue]
+        ? bundled : saved;
+}
+
+static NSArray* ListRecords(NSString* kind, BOOL directories, NSError** error) {
     NSFileManager* files = NSFileManager.defaultManager;
+    NSError* failure = nil;
     NSArray* paths = [files contentsOfDirectoryAtURL:LibraryFolder(kind) includingPropertiesForKeys:nil
-                        options:NSDirectoryEnumerationSkipsHiddenFiles error:nullptr];
+                        options:NSDirectoryEnumerationSkipsHiddenFiles error:&failure];
+    if (!paths && error && !([failure.domain isEqual:NSCocoaErrorDomain] &&
+        (failure.code == NSFileReadNoSuchFileError || failure.code == NSFileNoSuchFileError))) {
+        *error = failure;
+    }
     NSMutableArray* records = [NSMutableArray array];
     for (NSURL* path in paths) {
         NSURL* metadata = directories ? [path URLByAppendingPathComponent:@"game.plist"] : path;
-        NSMutableDictionary* record = [[NSDictionary dictionaryWithContentsOfURL:metadata error:nullptr] mutableCopy];
-        if (HasText(record[@"title"])) {
+        NSDictionary* data = directories ? [NSDictionary dictionaryWithContentsOfURL:metadata error:nullptr]
+                                         : ReadSource(metadata);
+        NSMutableDictionary* record = [data mutableCopy];
+        NSURL* game = directories ? [path URLByAppendingPathComponent:@"homebrew.nro"] : nil;
+        BOOL isDirectory = NO;
+        if (HasText(record[@"title"]) &&
+            (!game || ([files fileExistsAtPath:game.path isDirectory:&isDirectory] && !isDirectory))) {
             record[@"storageURL"] = path;
-            if (directories) {
-                record[@"file"] = [path URLByAppendingPathComponent:@"homebrew.nro"];
-            }
+            record[@"file"] = game;
             [records addObject:record];
+        } else if (error && !*error) {
+            *error = LibraryError(directories ? @"Some saved game records could not be read."
+                                              : @"Some saved catalogs could not be read.");
         }
     }
     return [records sortedArrayUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:@"title"
         ascending:YES selector:@selector(localizedCaseInsensitiveCompare:)]]];
 }
 
-NSArray<NSDictionary*>* SavedGames() {
-    return ListRecords(@"Games", YES);
+NSArray<NSDictionary*>* SavedGames(NSError** error) {
+    return ListRecords(@"Games", YES, error);
 }
 
-NSArray<NSDictionary*>* SavedSources() {
-    return ListRecords(@"Sources", NO);
+NSArray<NSDictionary*>* SavedSources(NSError** error) {
+    NSMutableArray* sources = [NSMutableArray arrayWithObject:BundledSource() ?:
+        @{@"title":@"Switch2Mobile catalog", @"address":BuiltInCatalogURL}];
+    for (NSDictionary* record in ListRecords(@"Sources", NO, error)) {
+        if ([record[@"address"] isEqual:BuiltInCatalogURL]) {
+            sources[0] = CurrentSource(record);
+        } else {
+            [sources addObject:record];
+        }
+    }
+    return sources;
 }
 
 static NSString* HexDigest(const unsigned char* digest) {
@@ -139,12 +210,12 @@ static NSString* HexDigest(const unsigned char* digest) {
     return text;
 }
 
-NSDictionary* StoreSource(NSString* title, NSString* address, NSArray* games, NSError** error) {
+NSDictionary* StoreSource(NSString* title, NSString* address, NSDictionary* catalog, NSError** error) {
     NSURL* folder = LibraryFolder(@"Sources");
     if (![NSFileManager.defaultManager createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:error]) {
         return nil;
     }
-    NSMutableDictionary* record = [@{@"title":title, @"games":games} mutableCopy];
+    NSMutableDictionary* record = [@{@"title":title, @"games":catalog[@"games"]} mutableCopy];
     record[@"address"] = address;
     NSData* identity = address ? [address dataUsingEncoding:NSUTF8StringEncoding] :
         [NSJSONSerialization dataWithJSONObject:record options:NSJSONWritingSortedKeys error:error];
@@ -154,6 +225,17 @@ NSDictionary* StoreSource(NSString* title, NSString* address, NSArray* games, NS
     unsigned char digest[CC_SHA256_DIGEST_LENGTH];
     CC_SHA256(identity.bytes, static_cast<CC_LONG>(identity.length), digest);
     NSURL* file = [folder URLByAppendingPathComponent:HexDigest(digest)];
+    if ([address isEqual:BuiltInCatalogURL]) {
+        record[@"revision"] = catalog[@"revision"];
+        @synchronized (BuiltInCatalogURL) {
+            NSDictionary* current = CurrentSource(ReadSource(file));
+            if ([record[@"revision"] longLongValue] < [current[@"revision"] longLongValue]) {
+                *error = LibraryError(@"This catalog is older than the available copy.");
+                return nil;
+            }
+            return [record writeToURL:file error:error] ? record : nil;
+        }
+    }
     return [record writeToURL:file error:error] ? record : nil;
 }
 
@@ -220,6 +302,31 @@ static NSString* CopyAndHash(NSURL* source, uint64_t size, NSURL* stage, NSError
     return HexDigest(digest);
 }
 
+static BOOL SaveDuplicate(NSURL* stage, NSURL* target, NSDictionary* metadata, NSError** error) {
+    NSDictionary* attrs = [NSFileManager.defaultManager attributesOfItemAtPath:target.path error:error];
+    if (!attrs) {
+        return NO;
+    }
+    if (![attrs.fileType isEqual:NSFileTypeDirectory]) {
+        *error = LibraryError(@"An invalid library item occupies this game's folder.");
+        return NO;
+    }
+    NSURL* info = [target URLByAppendingPathComponent:@"game.plist"];
+    NSDictionary* old = [NSDictionary dictionaryWithContentsOfURL:info error:nullptr];
+    if ((!HasText(old[@"title"]) || ![old[@"sha256"] isEqual:metadata[@"sha256"]]) &&
+        ![metadata writeToURL:info error:error]) {
+        return NO;
+    }
+    // A matching folder name does not prove its NRO still contains the verified bytes.
+    NSURL* original = [stage URLByAppendingPathComponent:@"homebrew.nro"];
+    NSURL* destination = [target URLByAppendingPathComponent:@"homebrew.nro"];
+    if (std::rename(original.fileSystemRepresentation, destination.fileSystemRepresentation) != 0) {
+        *error = [NSError errorWithDomain:NSPOSIXErrorDomain code:errno userInfo:nil];
+        return NO;
+    }
+    return YES;
+}
+
 BOOL StoreGame(NSURL* url, NSString* title, NSString* checksum, NSError** error) {
     NSFileManager* files = NSFileManager.defaultManager;
     NSURL* folder = LibraryFolder(@"Games");
@@ -236,15 +343,17 @@ BOOL StoreGame(NSURL* url, NSString* title, NSString* checksum, NSError** error)
         *error = LibraryError(@"The SHA-256 checksum does not match this game.");
         saved = NO;
     }
-    NSURL* target = saved ? [folder URLByAppendingPathComponent:hash] : nil;
-    if (saved && ![files fileExistsAtPath:target.path]) {
-        NSDictionary* metadata = @{@"title":title, @"sha256":hash};
-        saved = [metadata writeToURL:[stage URLByAppendingPathComponent:@"game.plist"] error:error] &&
-                [files moveItemAtURL:stage toURL:target error:error];
-    }
-    if (target && !saved && (*error).code == NSFileWriteFileExistsError && [files fileExistsAtPath:target.path]) {
-        *error = nil;
-        saved = YES;
+    if (saved) {
+        NSURL* target = [folder URLByAppendingPathComponent:hash];
+        NSDictionary* metadata = @{@"title":HasText(title) ? title : hash, @"sha256":hash};
+        saved = [metadata writeToURL:[stage URLByAppendingPathComponent:@"game.plist"] error:error];
+        if (saved && ![files moveItemAtURL:stage toURL:target error:error]) {
+            saved = NO;
+            if ([(*error).domain isEqual:NSCocoaErrorDomain] && (*error).code == NSFileWriteFileExistsError) {
+                *error = nil;
+                saved = SaveDuplicate(stage, target, metadata, error);
+            }
+        }
     }
     [files removeItemAtURL:stage error:nullptr];
     return saved;

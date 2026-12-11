@@ -25,23 +25,29 @@ object GameHelper {
     private const val KEY_OLD_GAME_PATH = "game_path"
     const val KEY_GAMES = "Games"
 
-    var cachedGameList = mutableListOf<Game>()
+    @Volatile
+    var cachedGameList: List<Game> = emptyList()
+        private set
 
     private lateinit var preferences: SharedPreferences
 
+    @Synchronized
     fun getGames(): List<Game> {
         val games = mutableListOf<Game>()
         val gamesByProgramId = mutableMapOf<String, Game>()
         val context = YuzuApplication.appContext
         preferences = PreferenceManager.getDefaultSharedPreferences(context)
 
-        val gameDirs = mutableListOf<GameDir>()
+        val gameDirs = NativeConfig.getGameDirs().toMutableList()
         val oldGamesDir = preferences.getString(KEY_OLD_GAME_PATH, "") ?: ""
         if (oldGamesDir.isNotEmpty()) {
-            gameDirs.add(GameDir(oldGamesDir, true))
-            preferences.edit() { remove(KEY_OLD_GAME_PATH) }
+            if (gameDirs.none { it.uriString == oldGamesDir }) {
+                gameDirs.add(0, GameDir(oldGamesDir, true))
+                NativeConfig.setGameDirs(gameDirs.toTypedArray())
+                NativeConfig.saveGlobalConfig()
+            }
+            preferences.edit { remove(KEY_OLD_GAME_PATH) }
         }
-        gameDirs.addAll(NativeConfig.getGameDirs())
 
         // Ensure keys are loaded so that ROM metadata can be decrypted.
         NativeLibrary.reloadKeys()
@@ -55,34 +61,18 @@ object GameHelper {
         val mountedContainerUris = mutableSetOf<String>()
         mountExternalContentDirectories(mountedContainerUris)
 
-        val badDirs = mutableListOf<Int>()
-        gameDirs.forEachIndexed { index: Int, gameDir: GameDir ->
+        // A disconnected volume can return after this scan. Only an explicit removal
+        // should change the configured folders.
+        gameDirs.forEach { gameDir ->
             val gameDirUri = gameDir.uriString.toUri()
-            val isValid = FileUtil.isTreeUriValid(gameDirUri)
-            if (isValid) {
-                val scanDepth = if (gameDir.deepScan) 3 else 1
-
-                addGamesRecursive(
-                    games,
-                    gamesByProgramId,
-                    FileUtil.listFiles(gameDirUri),
-                    scanDepth,
-                    mountedContainerUris
-                )
-            } else {
-                badDirs.add(index)
-            }
+            addGamesRecursive(
+                games,
+                gamesByProgramId,
+                FileUtil.listFiles(gameDirUri),
+                if (gameDir.deepScan) 3 else 1,
+                mountedContainerUris
+            )
         }
-
-        // Remove all game dirs with insufficient permissions from config
-        if (badDirs.isNotEmpty()) {
-            var offset = 0
-            badDirs.forEach {
-                gameDirs.removeAt(it - offset)
-                offset++
-            }
-        }
-        NativeConfig.setGameDirs(gameDirs.toTypedArray())
 
         val existingPaths = games.mapTo(mutableSetOf()) { it.path }
         org.yuzu.yuzu_emu.homebrew.HomebrewImport.games(context).forEach { uri ->
@@ -99,8 +89,8 @@ object GameHelper {
                 .putStringSet(KEY_GAMES, serializedGames)
         }
 
-        cachedGameList = games.toMutableList()
-        return games.toList()
+        cachedGameList = games
+        return games
     }
 
     fun restoreContentForGame(game: Game) {
@@ -127,13 +117,14 @@ object GameHelper {
 
         files.forEach {
             if (it.isDirectory) {
+                if (depth == 1) return@forEach
                 scanContentContainersRecursive(
                     FileUtil.listFiles(it.uri),
                     depth - 1,
                     onContainerFound
                 )
             } else {
-                val extension = FileUtil.getExtension(it.uri).lowercase()
+                val extension = it.filename.substringAfterLast('.', "").lowercase()
                 if (externalContentExtensions.contains(extension)) {
                     onContainerFound(it)
                 }
@@ -154,6 +145,7 @@ object GameHelper {
 
         files.forEach {
             if (it.isDirectory) {
+                if (depth == 1) return@forEach
                 addGamesRecursive(
                     games,
                     gamesByProgramId,
@@ -162,7 +154,7 @@ object GameHelper {
                     mountedContainerUris
                 )
             } else {
-                val extension = FileUtil.getExtension(it.uri).lowercase()
+                val extension = it.filename.substringAfterLast('.', "").lowercase()
                 val filePath = it.uri.toString()
 
                 val mountedContainer = externalContentExtensions.contains(extension) &&

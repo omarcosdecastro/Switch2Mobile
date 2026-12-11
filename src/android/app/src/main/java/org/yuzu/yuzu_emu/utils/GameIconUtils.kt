@@ -42,21 +42,23 @@ class GameIconFetcher(
     private val options: Options
 ) : Fetcher {
     override suspend fun fetch(): FetchResult {
-        return DrawableResult(
-            drawable = decodeGameIcon(game)!!.toDrawable(options.context.resources),
-            isSampled = false,
-            dataSource = DataSource.DISK
-        )
-    }
-
-    private fun decodeGameIcon(game: Game): Bitmap? {
         val data = GameMetadata.getIcon(game.path)
         gameIconHashes[game.iconCacheKey()] = data.contentHashCode()
-        return BitmapFactory.decodeByteArray(
-            data,
-            0,
-            data.size,
-            BitmapFactory.Options()
+        val decode = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(data, 0, data.size, decode)
+        val bitmap = if (decode.outWidth > 0 && decode.outHeight > 0) {
+            val longest = maxOf(decode.outWidth, decode.outHeight)
+            decode.inJustDecodeBounds = false
+            decode.inSampleSize = 1
+            while (longest > 512L * decode.inSampleSize) decode.inSampleSize *= 2
+            BitmapFactory.decodeByteArray(data, 0, data.size, decode)
+        } else null
+        val resources = options.context.resources
+        return DrawableResult(
+            drawable = bitmap?.toDrawable(resources)
+                ?: requireNotNull(ResourcesCompat.getDrawable(resources, R.drawable.default_icon, null)),
+            isSampled = decode.inSampleSize > 1,
+            dataSource = DataSource.DISK
         )
     }
 

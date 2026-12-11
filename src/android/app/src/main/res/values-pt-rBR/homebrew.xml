@@ -13,6 +13,10 @@
     <string name="hb_refresh">Atualizar o catálogo atual</string>
     <string name="hb_open">Abrir</string>
     <string name="hb_download">Baixar</string>
+    <string name="hb_saved_title">%1$s · No aparelho</string>
+    <string name="hb_play">Jogar</string>
+    <string name="hb_redownload">Baixar de novo</string>
+    <string name="hb_repair_copy">O arquivo do jogo sumiu ou está danificado. Baixe de novo para recuperar a cópia. Seu progresso será mantido.</string>
     <string name="hb_download_size">Tamanho do download %1$s</string>
     <string name="hb_imported">Homebrew adicionado. Selecione-o em Jogos para jogar.</string>
     <string name="hb_error">Falha na importação</string>

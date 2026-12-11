@@ -10,7 +10,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 internal suspend fun importHomebrewArchive(
-    context: Context, url: String, title: String, digest: String, archive: CatalogArchive
+    context: Context, url: String, title: String, digest: String, archive: CatalogArchive,
+    progress: (suspend (Long) -> Unit)?
 ) {
     val file = File.createTempFile("homebrew-", ".zip", context.cacheDir)
     try {
@@ -27,6 +28,7 @@ internal suspend fun importHomebrewArchive(
                     require(size <= ARCHIVE_LIMIT) { "Archive exceeds the 64 MiB download limit." }
                     sha.update(buffer, 0, count)
                     output.write(buffer, 0, count)
+                    progress?.invoke(size)
                 }
             }
         }

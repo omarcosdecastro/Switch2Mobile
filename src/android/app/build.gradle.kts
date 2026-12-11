@@ -74,6 +74,7 @@ android {
         applicationId = "io.github.omarcosdecastro.eglantine"
         minSdk = 24
         targetSdk = 36
+        testInstrumentationRunner = "org.yuzu.yuzu_emu.homebrew.LibraryChecks"
         versionName = mobileVersionName ?: getGitVersion()
         versionCode = providers.gradleProperty("mobileVersionCode").orNull?.toInt() ?: autoVersion
 

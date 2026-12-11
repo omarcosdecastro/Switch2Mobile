@@ -48,7 +48,7 @@ A fresh installation opens **Games** and initializes its own data directory. Sel
 
 On a fresh configuration, Android devices reporting low RAM or at most 4 GiB of physical memory start at half resolution with bilinear scaling. The default console mode is handheld. Change the resolution and filter in graphics settings. Existing configurations retain their values.
 
-Use `assemble<Flavor><BuildType>` for another combination. Pass additional CMake arguments using the Gradle property `YUZU_ANDROID_ARGS`. Set `-PmobileVersionName=0.1.0-preview.2 -PmobileVersionCode=34464320` to give the APK an explicit display version and upgrade code. Without this property, Gradle derives the version from Git and the build type.
+Use `assemble<Flavor><BuildType>` for another combination. Pass additional CMake arguments using the Gradle property `YUZU_ANDROID_ARGS`. Set `-PmobileVersionName=0.1.0-preview.5 -PmobileVersionCode=34464325` to give the APK an explicit display version and upgrade code. Without this property, Gradle derives the version from Git and the build type.
 
 The APK is written under `app/build/outputs/apk/<flavor>/<buildType>/`. Bundle tasks (`bundle<Flavor><BuildType>`) write AABs under `app/build/outputs/bundle/<flavor><buildType>/`. The generated `copy<Flavor><BuildType>Outputs` task copies both artifacts, when built, into the repository's `artifacts/` directory.
 
@@ -64,11 +64,40 @@ When rebuilding an APK for distribution, remove the previous generated APK befor
 
 **Catalog sources > Remove the current catalog** removes a selected custom source. **Add homebrew > Manage imported games** removes a selected imported copy after confirmation. The original file and save data remain available.
 
-The app keeps imported games in its `homebrew-games` folder. Duplicate downloads with the same SHA-256 reuse the saved game. HTTPS NRO downloads may be up to 256 MiB. For a larger file, use **Open file** to avoid a copy. A local NRO import streams a separate copy after checking the available space and the size reported by the provider. Catalogs may be up to 256 KiB with 200 entries. See the [catalog format](https://github.com/omarcosdecastro/Switch2Mobile/blob/mobile/library/README.md).
+In Preview 5, **On device** marks a catalog entry whose SHA-256 matches a game folder. Choose **Play** to verify the saved bytes and start offline. If the file is missing or damaged, choose **Download again**. The app verifies the replacement in a temporary file before it replaces the old copy at the same path. Canceling a transfer discards incomplete data. A blocked network read can take up to its timeout to return.
+
+The app keeps imported games in its `homebrew-games` folder. HTTPS NRO downloads may be up to 256 MiB. For a larger file, use **Open file** to avoid a copy. A local NRO import streams a separate copy after checking the available space and the file size. If a provider omits the size, the app checks the file descriptor. Catalogs may be up to 256 KiB with 200 entries. See the [catalog format](https://github.com/omarcosdecastro/Switch2Mobile/blob/mobile/library/README.md).
 
 Android builds with archive support can import a publisher's NRO from a ZIP listed in the catalog. The app checks the ZIP SHA-256 before opening it, checks the selected NRO SHA-256 before saving the game, and removes its temporary ZIP. Archive downloads are limited to 64 MiB.
 
 **Open file** on Android reuses the validated loader to read game metadata before launch. The folder scanner still registers a file before reading its library metadata. See the [mobile test guide](./MobileAutomation.mdx#measure-a-game-session-on-android) for a repeatable session check.
+
+The scanner keeps a folder in your settings when its storage provider is unavailable. Refresh the list after reconnecting the volume. A refresh requested during a scan schedules one more pass. Icon decoding samples large bitmaps down to a maximum edge of 512 pixels. The native metadata cache retains up to 512 entries and 16 MiB of encoded icon buffers. Active readers keep their current snapshots until they finish. These limits do not cap total app memory or library size.
+
+## Test library recovery on Android
+
+Use a disposable ARM64 emulator. Instrumentation restarts the target app. Close any game first. These checks use isolated test files and the included CPU diagnostic. They need no network access or commercial game files.
+
+From `src/android`, build and install the Legacy debug app and its test APK.
+
+```sh
+./gradlew :app:assembleLegacyDebug :app:assembleLegacyDebugAndroidTest
+adb install -r app/build/outputs/apk/legacy/debug/app-legacy-debug.apk
+adb install -r app/build/outputs/apk/androidTest/legacy/debug/app-legacy-debug-androidTest.apk
+adb shell am instrument -w io.github.omarcosdecastro.eglantine.legacy.debug.test/org.yuzu.yuzu_emu.homebrew.LibraryChecks
+```
+
+Expect four `PASS` lines and no exception. Add `-r` to `am instrument` to see the raw result code. They cover catalog validation, interrupted imports, document operations and concurrent reads during native metadata resets. To verify guest execution separately, run the offline CPU test described above.
+
+For a host-only stress test, use C++23 and the same Boost headers as the app. From the repository root, set `BOOST_INCLUDE` to the directory containing `boost/unordered/unordered_flat_map.hpp` and the other Boost headers.
+
+```sh
+out=$(mktemp -d)
+c++ -std=c++23 -pthread -Isrc -I"$BOOST_INCLUDE" tools/mobile/test_metadata_cache.cpp -o "$out/cache"
+"$out/cache"
+```
+
+The test checks eviction by icon bytes and entry count, then runs 30,000 lookups while another thread clears the cache 1,000 times.
 
 ## Build variants
 

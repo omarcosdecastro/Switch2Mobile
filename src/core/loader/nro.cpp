@@ -147,7 +147,8 @@ FileType AppLoader_NRO::IdentifyType(const FileSys::VirtualFile& nro_file) {
     if (sizeof(NroHeader) != nro_file->ReadObject(&nro_header)) {
         return FileType::Error;
     }
-    if (nro_header.magic == Common::MakeMagic('N', 'R', 'O', '0')) {
+    if (nro_header.magic == Common::MakeMagic('N', 'R', 'O', '0') &&
+        nro_header.file_size >= sizeof(NroHeader) && nro_header.file_size <= nro_file->GetSize()) {
         return FileType::NRO;
     }
     return FileType::Error;

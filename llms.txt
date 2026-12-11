@@ -10,7 +10,10 @@
 
 ## Build and run
 
-- [Android](docs/build/Android.mdx): Gradle variants, toolchain and installation.
+- [Installation](docs/user/MobileInstall.mdx): Select the Android APK or keep an existing Legacy installation.
+- [Android](docs/build/Android.mdx): Gradle variants, toolchain, recovery tests and host cache stress test.
+- [Android instrumentation](src/android/app/src/androidTest/java/org/yuzu/yuzu_emu/homebrew/LibraryChecks.kt): Catalog, file recovery, provider and native metadata checks.
+- [Apple library tests](src/ios/library_tests.mm): Offline Foundation regression tests.
 - [iOS](docs/build/iOS.mdx): Device and Simulator builds, executable memory requirements and file import.
 - [Homebrew sample](examples/mobile-smoke/README.md): Reproducible offline guest program, expected output and normal exit.
 - [Homebrew catalog](library/README.md): Publisher downloads, digests and the version 1 custom source format.

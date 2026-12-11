@@ -13,6 +13,10 @@
     <string name="hb_refresh">Refresh the current catalog</string>
     <string name="hb_open">Open</string>
     <string name="hb_download">Download</string>
+    <string name="hb_saved_title">%1$s · On device</string>
+    <string name="hb_play">Play</string>
+    <string name="hb_redownload">Download again</string>
+    <string name="hb_repair_copy">The saved game is missing or damaged. Download it again to repair the copy. Your saves are kept.</string>
     <string name="hb_download_size">Download size %1$s</string>
     <string name="hb_imported">Homebrew added. Select it in Games to play.</string>
     <string name="hb_error">Import failed</string>

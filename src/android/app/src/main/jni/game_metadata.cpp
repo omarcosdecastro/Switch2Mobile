@@ -10,19 +10,17 @@
 #include "core/file_sys/patch_manager.h"
 #include "core/loader/loader.h"
 #include "core/loader/nro.h"
+#include "game_metadata_cache.h"
 #include "native.h"
 
-struct RomMetadata {
-    std::string title;
-    u64 programId;
-    std::string developer;
-    std::string version;
-    std::vector<u8> icon;
-    bool isHomebrew;
-};
-static ::Common::unordered_map<std::string, RomMetadata> m_rom_metadata_cache;
+namespace {
+using AndroidLibrary::Metadata;
+using AndroidLibrary::RomMetadata;
+AndroidLibrary::MetadataCache metadata_cache;
+} // namespace
 
-static RomMetadata CacheRomMetadata(const std::string& path, Loader::AppLoader& loader) {
+static Metadata CacheRomMetadata(const std::string& path, Loader::AppLoader& loader, u64 generation,
+                                 bool refresh) {
     auto& instance = EmulationSession::GetInstance();
     RomMetadata entry{};
     loader.ReadTitle(entry.title);
@@ -47,25 +45,21 @@ static RomMetadata CacheRomMetadata(const std::string& path, Loader::AppLoader& 
     if (loader.GetFileType() == Loader::FileType::NRO) {
         entry.isHomebrew = static_cast<Loader::AppLoader_NRO&>(loader).IsHomebrew();
     }
-    m_rom_metadata_cache[path] = entry;
-    return entry;
+    return metadata_cache.Store(path, std::make_shared<const RomMetadata>(std::move(entry)),
+                                generation, refresh);
 }
 
-static RomMetadata LoadRomMetadata(const std::string& path) {
+static Metadata GetRomMetadata(const std::string& path, bool reload = false) {
+    u64 generation;
+    if (auto cached = metadata_cache.Find(path, reload, generation)) {
+        return cached;
+    }
     auto& system = EmulationSession::GetInstance().System();
     const auto file = Core::GetGameFileFromPath(system.GetFilesystem(), path);
     if (auto loader = Loader::GetLoader(system, file)) {
-        return CacheRomMetadata(path, *loader);
+        return CacheRomMetadata(path, *loader, generation, reload);
     }
-    return {};
-}
-
-static RomMetadata GetRomMetadata(const std::string& path, bool reload = false) {
-    if (reload)
-        return LoadRomMetadata(path);
-    if (auto it = m_rom_metadata_cache.find(path); it != m_rom_metadata_cache.end())
-        return it->second;
-    return LoadRomMetadata(path);
+    return std::make_shared<const RomMetadata>();
 }
 
 extern "C" {
@@ -73,6 +67,7 @@ extern "C" {
 jboolean Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getIsValid(
     JNIEnv* env, jobject obj, jstring jpath, jboolean prefetch_metadata) {
     const auto path = Common::Android::GetJString(env, jpath);
+    const auto generation = prefetch_metadata ? metadata_cache.Generation() : 0;
     if (auto const file = EmulationSession::GetInstance().System().GetFilesystem()->OpenFile(path, FileSys::OpenMode::Read); file) {
         if (auto loader = Loader::GetLoader(EmulationSession::GetInstance().System(), file); loader) {
             auto const file_type = loader->GetFileType();
@@ -89,7 +84,7 @@ jboolean Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getIsValid(
                     return false;
             }
             if (prefetch_metadata)
-                CacheRomMetadata(path, *loader);
+                CacheRomMetadata(path, *loader, generation, true);
             return true;
         }
     }
@@ -97,34 +92,38 @@ jboolean Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getIsValid(
 }
 
 jstring Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getTitle(JNIEnv* env, jobject obj, jstring jpath) {
-    return Common::Android::ToJString(env, GetRomMetadata(Common::Android::GetJString(env, jpath)).title);
+    return Common::Android::ToJString(env, GetRomMetadata(Common::Android::GetJString(env, jpath))->title);
 }
 
 jstring Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getProgramId(JNIEnv* env, jobject obj, jstring jpath) {
-    return Common::Android::ToJString(env, std::to_string(GetRomMetadata(Common::Android::GetJString(env, jpath)).programId));
+    return Common::Android::ToJString(env, std::to_string(GetRomMetadata(Common::Android::GetJString(env, jpath))->programId));
 }
 
 jstring Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getDeveloper(JNIEnv* env, jobject obj, jstring jpath) {
-    return Common::Android::ToJString(env, GetRomMetadata(Common::Android::GetJString(env, jpath)).developer);
+    return Common::Android::ToJString(env, GetRomMetadata(Common::Android::GetJString(env, jpath))->developer);
 }
 
 jstring Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getVersion(JNIEnv* env, jobject obj, jstring jpath, jboolean jreload) {
-    return Common::Android::ToJString(env, GetRomMetadata(Common::Android::GetJString(env, jpath), jreload).version);
+    return Common::Android::ToJString(env, GetRomMetadata(Common::Android::GetJString(env, jpath), jreload)->version);
 }
 
 jbyteArray Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getIcon(JNIEnv* env, jobject obj, jstring jpath) {
-    auto icon_data = GetRomMetadata(Common::Android::GetJString(env, jpath)).icon;
-    jbyteArray icon = env->NewByteArray(jsize(icon_data.size()));
-    env->SetByteArrayRegion(icon, 0, env->GetArrayLength(icon), reinterpret_cast<jbyte*>(icon_data.data()));
+    const auto metadata = GetRomMetadata(Common::Android::GetJString(env, jpath));
+    const auto& data = metadata->icon;
+    const auto size = static_cast<jsize>(data.size());
+    jbyteArray icon = env->NewByteArray(size);
+    if (icon && size > 0) {
+        env->SetByteArrayRegion(icon, 0, size, reinterpret_cast<const jbyte*>(data.data()));
+    }
     return icon;
 }
 
 jboolean Java_org_yuzu_yuzu_1emu_utils_GameMetadata_getIsHomebrew(JNIEnv* env, jobject obj, jstring jpath) {
-    return jboolean(GetRomMetadata(Common::Android::GetJString(env, jpath)).isHomebrew);
+    return jboolean(GetRomMetadata(Common::Android::GetJString(env, jpath))->isHomebrew);
 }
 
 void Java_org_yuzu_yuzu_1emu_utils_GameMetadata_resetMetadata(JNIEnv* env, jobject obj) {
-    m_rom_metadata_cache.clear();
+    metadata_cache.Reset();
 }
 
 } // extern "C"

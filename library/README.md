@@ -2,6 +2,8 @@
 
 On Android, open **Games → Homebrew**, search for a game and tap **Download**. The selected title appears in **Games** when the download finishes. The app downloads one game at a time, after you confirm it. You can also use the links below to save an NRO and open it later.
 
+In Preview 5 for Android, **On device** means the catalog checksum matches a folder on your device. **Play** checks the file and opens it offline. **Download again** repairs a damaged copy without removing your saves.
+
 On an earlier Android preview, choose **Catalog sources → Refresh the current catalog** to get this list. On iOS, choose **Homebrew Library → Switch2Mobile catalog** and refresh the catalog.
 
 ## Games
@@ -53,6 +55,8 @@ The links lead to publisher assets and pinned source revisions. Each project's s
 ## Add your own catalog
 
 A UTF-8 catalog has `version: 1` and a `games` array of up to 200 entries. Its maximum size is 256 KiB. Each entry in `games` needs a title and an absolute HTTPS link to a standalone NRO of up to 256 MiB. Optional fields are `size` in bytes, `sha256`, `license`, `source` and `compatibility`.
+
+If present, `revision` must be an integer from 0 to 9223372036854775807. The built-in catalog uses the newer of its bundled and saved revisions. Use a positive file size in bytes, at least 128, within the download limit. Use HTTPS URLs without credentials or fragments.
 
 Android also reads an optional `archives` array within the same 200-entry limit. An archive entry has the same fields plus `archive_entry`, the exact NRO path in the ZIP, and `archive_sha256`, the ZIP hash. The entry's `sha256` is the NRO hash, and `size` describes the ZIP download. The APK imports only that NRO. ZIP downloads are limited to 64 MiB, 256 entries and 256 MiB for the extracted NRO. The Apple preview uses the direct NRO entries.
 

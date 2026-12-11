@@ -11,6 +11,9 @@ static NSNotificationName const LibraryChanged = @"Switch2Mobile.LibraryChanged"
     NSArray<NSDictionary*>* _saved;
     NSArray<NSDictionary*>* _sources;
     NSDictionary* _source;
+    NSError* _gamesError;
+    NSError* _sourcesError;
+    NSUInteger _reloadGeneration;
     BOOL _pickCatalog;
     BOOL _busy;
 }
@@ -42,19 +45,27 @@ static NSNotificationName const LibraryChanged = @"Switch2Mobile.LibraryChanged"
 }
 
 - (void)reloadLibrary {
-    if (!_source) {
-        _saved = SavedGames();
-        NSMutableArray* sources = [NSMutableArray arrayWithObject:@{@"title":@"Switch2Mobile catalog", @"address":BuiltInCatalogURL}];
-        for (NSDictionary* record in SavedSources()) {
-            if ([record[@"address"] isEqual:BuiltInCatalogURL]) {
-                sources[0] = record;
-            } else {
-                [sources addObject:record];
-            }
-        }
-        _sources = sources;
+    if (_source) {
+        [self.tableView reloadData];
+        return;
     }
-    [self.tableView reloadData];
+    NSUInteger generation = ++_reloadGeneration;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSError* gamesError = nil;
+        NSError* sourcesError = nil;
+        NSArray* games = SavedGames(&gamesError);
+        NSArray* sources = SavedSources(&sourcesError);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (generation != self->_reloadGeneration) {
+                return;
+            }
+            self->_saved = games;
+            self->_sources = sources;
+            self->_gamesError = gamesError;
+            self->_sourcesError = sourcesError;
+            [self.tableView reloadData];
+        });
+    });
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView*)view {
@@ -79,7 +90,10 @@ static NSNotificationName const LibraryChanged = @"Switch2Mobile.LibraryChanged"
 }
 
 - (NSString*)tableView:(UITableView*)view titleForFooterInSection:(NSInteger)section {
-    return !_source && section == 0 && !_saved.count ? @"Import or download homebrew to open it here." : nil;
+    if (!_source && section == 0) {
+        return _gamesError.localizedDescription ?: (_saved.count ? nil : @"Import or download homebrew to open it here.");
+    }
+    return !_source && section == 1 ? _sourcesError.localizedDescription : nil;
 }
 
 - (UITableViewCell*)tableView:(UITableView*)view cellForRowAtIndexPath:(NSIndexPath*)path {
@@ -123,11 +137,18 @@ static NSNotificationName const LibraryChanged = @"Switch2Mobile.LibraryChanged"
         message:message preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     [alert addAction:[UIAlertAction actionWithTitle:@"Remove" style:UIAlertActionStyleDestructive handler:^(UIAlertAction*) {
-        NSError* error = nil;
-        if (!RemoveLibraryRecord(item, game, &error)) {
-            [self showMessage:@"Could not remove item" details:error.localizedDescription];
-        }
-        [self reloadLibrary];
+        [self setBusy:YES];
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            NSError* error = nil;
+            BOOL removed = RemoveLibraryRecord(item, game, &error);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [self setBusy:NO];
+                if (!removed) {
+                    [self showMessage:@"Could not remove item" details:error.localizedDescription];
+                }
+                [self reloadLibrary];
+            });
+        });
     }]];
     [self presentViewController:alert animated:YES completion:nil];
 }
@@ -163,14 +184,7 @@ static NSNotificationName const LibraryChanged = @"Switch2Mobile.LibraryChanged"
         if (source[@"games"]) {
             [self showSource:source];
         } else {
-            NSURL* file = [NSBundle.mainBundle URLForResource:@"catalog" withExtension:@"json"];
-            NSError* error = nil;
-            NSArray* games = file ? ParseCatalog(ReadLocalCatalog(file, &error), &error) : nil;
-            if (games) {
-                [self showSource:@{@"title":source[@"title"], @"address":BuiltInCatalogURL, @"games":games}];
-            } else {
-                [self fetchCatalog:BuiltInCatalogURL title:source[@"title"]];
-            }
+            [self fetchCatalog:BuiltInCatalogURL title:source[@"title"]];
         }
     } else if (path.row == 0 || path.row == 2) {
         _pickCatalog = path.row == 2;
@@ -203,6 +217,10 @@ static NSNotificationName const LibraryChanged = @"Switch2Mobile.LibraryChanged"
 
 - (void)confirmGame:(NSDictionary*)game {
     NSMutableArray* lines = [NSMutableArray array];
+    if (game[@"size"]) {
+        [lines addObject:[NSByteCountFormatter stringFromByteCount:[game[@"size"] longLongValue]
+                                                         countStyle:NSByteCountFormatterCountStyleFile]];
+    }
     for (NSString* field in @[@"compatibility", @"license", @"source", @"url"]) {
         if (game[field]) {
             [lines addObject:game[field]];
@@ -257,8 +275,8 @@ static NSNotificationName const LibraryChanged = @"Switch2Mobile.LibraryChanged"
 - (void)finishCatalog:(NSURL*)url title:(NSString*)title address:(NSString*)address error:(NSError*)failure {
     NSError* error = failure;
     NSData* data = url ? ReadLocalCatalog(url, &error) : nil;
-    NSArray* games = data ? ParseCatalog(data, &error) : nil;
-    NSDictionary* source = games ? StoreSource(title, address, games, &error) : nil;
+    NSDictionary* catalog = data ? ParseCatalog(data, &error) : nil;
+    NSDictionary* source = catalog ? StoreSource(title, address, catalog, &error) : nil;
     dispatch_async(dispatch_get_main_queue(), ^{
         [self setBusy:NO];
         if (source) {

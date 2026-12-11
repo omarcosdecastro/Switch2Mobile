@@ -12,16 +12,18 @@ import org.yuzu.yuzu_emu.getPublicFilesDir
 import java.io.DataInputStream
 import java.io.File
 import java.io.InputStream
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
 
 internal object HomebrewImport {
     private const val DIRECTORY = "homebrew-games"
+    private val digestPattern = Regex("[0-9a-f]{64}")
 
     fun copies(context: Context): List<File> {
         val dir = File(context.getPublicFilesDir(), DIRECTORY)
-        return dir.listFiles().orEmpty().filter { it.isDirectory && it.name.matches(Regex("[0-9a-f]{64}")) }
+        return dir.listFiles().orEmpty().filter { it.isDirectory && it.name.matches(digestPattern) }
             .flatMap { it.listFiles().orEmpty().filter { file -> file.isFile && file.extension == "nro" } }
             .sortedBy { it.name }
     }
@@ -33,15 +35,36 @@ internal object HomebrewImport {
         file.parentFile?.delete()
     }
 
-    fun games(context: Context): List<Uri> {
+    private fun gameUri(file: File): Uri {
         val tree = DocumentsContract.buildTreeDocumentUri(DocumentProvider.AUTHORITY, "root/$DIRECTORY")
-        return copies(context).map {
-            DocumentsContract.buildDocumentUriUsingTree(tree, "root/$DIRECTORY/${it.parentFile!!.name}/${it.name}")
+        return DocumentsContract.buildDocumentUriUsingTree(
+            tree, "root/$DIRECTORY/${file.parentFile!!.name}/${file.name}"
+        )
+    }
+
+    fun games(context: Context): List<Uri> = copies(context).map(::gameUri)
+
+    suspend fun verifiedCopy(file: File, expectedDigest: String): Uri? {
+        if (!file.isFile || !file.parentFile!!.name.equals(expectedDigest, true)) return null
+        val sha = MessageDigest.getInstance("SHA-256")
+        try {
+            file.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    sha.update(buffer, 0, count)
+                }
+            }
+        } catch (_: IOException) {
+            return null
         }
+        return if (sha.digest().hex().equals(expectedDigest, true)) gameUri(file) else null
     }
 
     suspend fun add(context: Context, input: InputStream, title: String, expectedDigest: String?,
-        localSize: Long? = null): Uri {
+        localSize: Long? = null, progress: (suspend (Long) -> Unit)? = null): Uri {
         val header = ByteArray(128)
         val stream = DataInputStream(input)
         require(stream.readNroHeader(header)) { "Invalid or incomplete NRO header." }
@@ -73,6 +96,7 @@ internal object HomebrewImport {
                     }
                     out.write(buffer, 0, count)
                     sha.update(buffer, 0, count)
+                    progress?.invoke(size)
                 }
             }
             require(size >= imageSize) { "Incomplete NRO image." }
@@ -83,13 +107,14 @@ internal object HomebrewImport {
                 .replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").trim(' ', '.').take(55).ifBlank { "Homebrew" }
             currentCoroutineContext().ensureActive()
             return synchronized(this) {
-                val folder = File(dir, hash).apply { mkdirs() }
+                val folder = File(dir, hash).apply {
+                    check(isDirectory || mkdirs()) { "Could not create the game directory." }
+                }
                 val file = folder.listFiles().orEmpty().firstOrNull { it.isFile && it.extension == "nro" }
-                    ?: File(folder, "$safeName.nro").also {
-                        check(temporary.renameTo(it)) { "Could not save the homebrew." }
-                    }
-                val tree = DocumentsContract.buildTreeDocumentUri(DocumentProvider.AUTHORITY, "root/$DIRECTORY")
-                DocumentsContract.buildDocumentUriUsingTree(tree, "root/$DIRECTORY/$hash/${file.name}")
+                    ?: File(folder, "$safeName.nro")
+                // A previous copy can be truncated. Commit the verified bytes at the same URI.
+                check(temporary.renameTo(file)) { "Could not save the homebrew." }
+                gameUri(file)
             }
         } finally {
             temporary.delete()

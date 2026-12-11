@@ -48,15 +48,31 @@ For a launch from Xcode, you can also pass `--cpu-check` as a process argument t
 
 ## Homebrew Library
 
-**Homebrew Library** lists saved games, catalogs and import options. The app includes a snapshot of the Switch2Mobile catalog. Tap its refresh button to fetch the current catalog over HTTPS.
+**Homebrew Library** lists saved games, catalogs and import options. The app includes a snapshot of the Switch2Mobile catalog. Tap its refresh button to fetch the current catalog over HTTPS. The app uses the newer revision of the included and saved Switch2Mobile catalogs. A missing revision counts as zero. A refresh cannot replace a newer revision with an older one.
 
 1. Open **Homebrew Library** and select **Switch2Mobile catalog**.
-2. Select a game to read its compatibility, license and download address. Tap **Download** to save it.
+2. Select a game to read its download size, compatibility, license and download address when available. Tap **Download** to save it.
 3. Return to **Homebrew Library** and tap its entry under **Saved on this device** to start the session.
 
-Use **Import NRO from Files** or **Download NRO from URL** to save a single game. Saving checks the NRO header and available disk space, then streams up to 1 MiB per block while calculating the SHA-256 digest. Local saves support files larger than 4 GiB when storage permits. Remote NRO downloads have a 256 MiB limit. Catalog downloads also check SHA-256 when the entry supplies a checksum. Identical files share one saved copy.
+Use **Import NRO from Files** or **Download NRO from URL** to save a single game. Saving checks the NRO header and available disk space, then streams up to 1 MiB per block while calculating the SHA-256 digest. Local saves support files larger than 4 GiB when storage permits. Remote NRO downloads have a 256 MiB limit. Catalog downloads also check SHA-256 when the entry supplies a checksum. Identical files share one saved copy. Import the same NRO again to repair a missing or damaged saved copy. The app keeps the original title when its metadata is intact.
 
 Use **Import catalog from Files** to save a local JSON snapshot or **Add catalog URL** to save a remote catalog. Each source uses the [catalog format](https://github.com/omarcosdecastro/Switch2Mobile/blob/mobile/library/README.md). Feed limits are 256 KiB and 200 games. Downloads and redirects require HTTPS. The library keeps saved games and successful catalog imports in Application Support across launches. Swipe left on a saved game or custom catalog, select **Delete**, then confirm **Remove**. Removing a library copy preserves the original Files document.
+
+The library reads records and removes selected items off the main thread. It reports unreadable folders and skips damaged records or missing game files with a warning. You can import a catalog again to restore its saved metadata. If your JSON includes a `revision`, use a nonnegative integer up to `9223372036854775807`.
+
+### Test library recovery on macOS
+
+Run these offline Foundation checks from the repository root. They use a temporary Application Support folder, the bundled catalog and the CPU diagnostic. They do not launch UIKit or run guest code.
+
+```sh
+test_root="$(mktemp -d)"
+cp library/catalog.json "$test_root/"
+xcrun clang++ -Isrc -std=c++23 -fobjc-arc -fno-rtti -Wall -Wextra -Werror \
+  -framework Foundation -framework CoreFoundation \
+  src/ios/library_tests.mm src/ios/library.mm src/ios/homebrew.mm \
+  -o "$test_root/library_tests"
+CFFIXED_USER_HOME="$test_root" "$test_root/library_tests"
+```
 
 ## Run a file directly
 

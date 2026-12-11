@@ -34,19 +34,17 @@ abstract class AbstractSingleSelectionList<
      * position passed in as a parameter
      */
     fun selectItem(position: Int, callback: ((position: Int) -> Unit)? = null) {
-        if (position == selectedItem) {
+        if (position !in currentList.indices || position == selectedItem) {
             return
         }
 
         val previouslySelectedItem = selectedItem
         selectedItem = position
-        if (currentList.indices.contains(selectedItem)) {
-            currentList[selectedItem].onSelectionStateChanged(true)
-        }
-        if (currentList.indices.contains(previouslySelectedItem)) {
+        currentList[selectedItem].onSelectionStateChanged(true)
+        if (previouslySelectedItem in currentList.indices) {
             currentList[previouslySelectedItem].onSelectionStateChanged(false)
+            onItemChanged(previouslySelectedItem)
         }
-        onItemChanged(previouslySelectedItem)
         onItemChanged(selectedItem)
         callback?.invoke(position)
     }
@@ -63,7 +61,13 @@ abstract class AbstractSingleSelectionList<
         position: Int,
         callback: ((removedPosition: Int, selectedPosition: Int) -> Unit)?
     ) {
+        if (position !in currentList.indices) return
         removeItem(position)
+        if (currentList.isEmpty()) {
+            selectedItem = -1
+            callback?.invoke(position, selectedItem)
+            return
+        }
         if (position == selectedItem) {
             selectedItem = getDefaultSelection()
             currentList[selectedItem].onSelectionStateChanged(true)
@@ -76,7 +80,9 @@ abstract class AbstractSingleSelectionList<
 
     override fun addItem(item: Model, position: Int, callback: ((Int) -> Unit)?) {
         super.addItem(item, position, callback)
-        if (position <= selectedItem && position != -1) {
+        if (currentList.size == 1) {
+            selectedItem = 0
+        } else if (position <= selectedItem && position != -1) {
             selectedItem++
         }
     }
@@ -87,19 +93,14 @@ abstract class AbstractSingleSelectionList<
     }
 
     private fun findSelectedItem() {
-        for (i in currentList.indices) {
-            if (currentList[i].selected) {
-                selectedItem = i
-                break
-            }
-        }
+        selectedItem = currentList.indexOfFirst { it.selected }.takeIf { it >= 0 } ?: getDefaultSelection()
     }
 
-    private fun getDefaultSelection(): Int =
-        when (defaultSelection) {
-            DefaultSelection.Start -> currentList.indices.first
-            DefaultSelection.End -> currentList.indices.last
-        }
+    private fun getDefaultSelection(): Int = when {
+        currentList.isEmpty() -> -1
+        defaultSelection == DefaultSelection.Start -> 0
+        else -> currentList.lastIndex
+    }
 
     enum class DefaultSelection { Start, End }
 }
