@@ -125,6 +125,10 @@ The CPU uses Dynarmic and guest page tables when the Android host uses 16 KB pag
 
 For CPU checks on an emulator whose Vulkan driver lacks features the renderer needs, select **None** under **Debug > GPU > API** and start an unencrypted homebrew fixture. This runs the CPU and guest services without rendering frames.
 
+Some drivers report timeline semaphore support without exposing both commands needed to query and wait for the counter. In this case the Vulkan scheduler uses fences. When `vkQueueSubmit2` is unavailable it uses the original queue submission command.
+
+To check this fallback, leave Vulkan selected, open **Homebrew** and run the offline CPU test. On an affected driver, look for `Timeline semaphore commands unavailable, using fences` followed by `SWITCH2MOBILE_GUEST_OK` and a normal guest exit. A blank screen alone does not confirm success.
+
 The Android renderer uses synchronous presentation on SwiftShader. On the Android 11 emulator, concurrent presentation stalled 2048 and stopped processing input. Hardware Vulkan drivers continue to use the selected presentation setting. Record frame rate separately when testing a physical GPU.
 
 :::note[ChromeOS task names]

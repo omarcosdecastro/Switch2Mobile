@@ -20,7 +20,12 @@ namespace Vulkan {
 constexpr u64 FENCE_RESERVE_SIZE = 8;
 
 MasterSemaphore::MasterSemaphore(const Device& device_) : device(device_) {
-    if (!device.HasTimelineSemaphore()) {
+    const auto& dispatch = device.GetDispatchLoader();
+    const bool timeline = device.HasTimelineSemaphore();
+    if (!timeline || !dispatch.vkGetSemaphoreCounterValue || !dispatch.vkWaitSemaphores) {
+        if (timeline) {
+            LOG_WARNING(Render_Vulkan, "Timeline semaphore commands unavailable, using fences");
+        }
         static constexpr VkFenceCreateInfo fence_ci{
             .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, .pNext = nullptr, .flags = 0};
         free_queue.resize(FENCE_RESERVE_SIZE);
@@ -139,7 +144,7 @@ VkResult MasterSemaphore::SubmitQueueTimeline(vk::CommandBuffer& cmdbuf,
                                               VkSemaphore wait_semaphore, u64 host_tick) {
     const VkSemaphore timeline_semaphore = *semaphore;
 
-    if (device.HasSynchronization2()) {
+    if (device.HasSynchronization2() && device.GetDispatchLoader().vkQueueSubmit2) {
         const std::array<VkCommandBufferSubmitInfo, 2> cmdbuffer_infos{{
             {
                 .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
@@ -245,7 +250,7 @@ VkResult MasterSemaphore::SubmitQueueFence(vk::CommandBuffer& cmdbuf,
                                            vk::CommandBuffer& upload_cmdbuf,
                                            VkSemaphore signal_semaphore, VkSemaphore wait_semaphore,
                                            u64 host_tick) {
-    if (device.HasSynchronization2()) {
+    if (device.HasSynchronization2() && device.GetDispatchLoader().vkQueueSubmit2) {
         const std::array<VkCommandBufferSubmitInfo, 2> cmdbuffer_infos{{
             {
                 .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,

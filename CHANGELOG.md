@@ -5,6 +5,7 @@
 - Android marks games stored on the device and offers offline play from the catalog. Downloading a damaged game again repairs the saved copy after verification.
 - Transfers can be canceled. The progress bar tracks transfers with a known size.
 - The library keeps disconnected folders, groups refresh requests and reads file lengths from open descriptors when providers omit the size.
+- The Vulkan scheduler falls back to fences if the driver reports timeline semaphore support but omits the commands the scheduler needs.
 - Android limits the native metadata cache to 512 entries and 16 MiB of encoded icons. Concurrent readers keep valid snapshots during a library refresh.
 - File operations avoid overwriting an existing name. The loader rejects NROs with a truncated program image.
 - The Apple source build now prefers the newest catalog revision, reports damaged records and restores missing game files on reimport.
